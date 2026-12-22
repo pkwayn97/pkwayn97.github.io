@@ -925,7 +925,7 @@ $('store').textContent=window.claude?'저장소 연결 중…':'기록은 이 �
   try{const sref=dbx.collection('data/users/'+id+'/lists/settings');schedCol=sref.path;icsInfo();let sFirst=true;
     sref.onSnapshot(sn=>{const dc=sn.docs.find(x=>x.id==='sched'),v=dc&&dc.data();
       if(!myName&&v&&typeof v.name==='string'&&v.name)setMe(v.name.slice(0,20),true);
-      if(v&&Array.isArray(v.items)&&(+v.at||0)>schedAt){sched=v.items.filter(x=>x&&typeof x.n==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.s||'')&&/^\d{4}-\d\d-\d\d$/.test(x.e||'')).map(x=>({s:x.s,e:x.e,n:x.n.slice(0,120),...(/^\d\d:\d\d$/.test(x.t||'')?{t:x.t}:{})}));schedAt=+v.at;lsSet('beopka.sched',sched);lsSet('beopka.schedAt',schedAt);icsInfo();drawWho();drawQ()}
+      if(v&&Array.isArray(v.items)&&(+v.at||0)>schedAt){sched=v.items.filter(x=>x&&typeof x.n==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.s||'')&&/^\d{4}-\d\d-\d\d$/.test(x.e||'')).map(x=>({s:x.s,e:x.e,n:x.n.slice(0,120),...(/^\d\d:\d\d$/.test(x.t||'')?{t:x.t}:{})}));schedAt=+v.at;lsSet('beopka.sched',sched);lsSet('beopka.schedAt',schedAt);icsInfo();drawWho();if(!d.event&&!+d.amount)d.event=dayOne(d.date||today());drawQ()}
       else if(sFirst&&!sn.metadata.fromCache&&sched.length&&(!v||(+v.at||0)<schedAt||!schedAt)){if(!schedAt){schedAt=Date.now();lsSet('beopka.schedAt',schedAt)}pushSched()}
       if(!sn.metadata.fromCache)sFirst=false},()=>{schedCol=null;icsInfo()})}catch(e){schedCol=null}
   const local=Object.values(lsAll());let first=true;
