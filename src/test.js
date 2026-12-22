@@ -44,6 +44,32 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   ok('비행기 모드로 열림', await p.isVisible('#mForm'));
   await p.click('[data-go=list]'); ok('비행기 모드 기록 보임', (await p.textContent('#cnt')) === '3');
   const [x2] = await Promise.all([p.waitForEvent('download'), p.click('#xlsx')]); ok('비행기 모드 엑셀', !!x2);
+  // 아이폰에서 고친 것 (12/23)
+  { const box = async s => (await p.locator(s).boundingBox()), row = p.locator('#list .row:has(img)'); await row.click(); await p.waitForTimeout(300);
+    ok('금액 비면 알림', /금액을 적어/.test(await p.textContent('#sSt'))); await shot('6_수정1');
+    const a = await box('#fDate'), t = await box('#fTime'); ok('날짜·시간 안 겹침', a.x + a.width <= t.x && t.x + t.width <= 390, [a, t]);
+    ok('가로 넘침 없음', await p.evaluate(() => { const s = document.getElementById('sheet'); return s.scrollWidth <= s.clientWidth }));
+    ok('정산 칸 없음', !(await p.getByText('정산').count()));
+    ok('권역 저절로 안 골라짐', await p.locator('#cReg [aria-pressed=true]').count() === 0);
+    ok('그날 일정 추천', /추천.*골든벨/.test(await p.textContent('#cEv button >> nth=0')));
+    await p.click('#cEvCal'); await p.locator('#cEvC').scrollIntoViewIfNeeded(); await shot('7_달력'); await p.click('#cEvC button.has >> nth=0'); await p.waitForTimeout(100);
+    ok('달력에서 고름', /라이브/.test(await p.textContent('#cEv [aria-pressed=true]')) && !(await p.isVisible('#cEvC'))); await shot('8_고른뒤');
+    await p.click('#cReg [data-v="전라"]'); ok('권역 고름', await p.locator('#cReg [aria-pressed=true]').count() === 1);
+    await p.click('#cReg [data-v="전라"]'); ok('다시 누르면 풀림', await p.locator('#cReg [aria-pressed=true]').count() === 0);
+    await p.click('#cEv [data-new]').catch(() => 0); await p.click('#cEv [aria-pressed=true]'); await p.click('#cEv [data-new]'); await p.fill('#fEv', '강원 (가상) 회의'); await p.press('#fEv', 'Tab');
+    ok('일정에서 권역 채움', (await p.textContent('#cReg [aria-pressed=true]')) === '충청·강원'); await p.click('#cReg [aria-pressed=true]'); ok('자동 권역도 풀림', await p.locator('#cReg [aria-pressed=true]').count() === 0);
+    await p.click('#cEv [aria-pressed=true]'); await p.click('#bDone'); ok('빈 금액 알림', /금액과 용도가 비어/.test(await p.textContent('#toastT')), await p.textContent('#toastT'));
+  }
+  { // 찍은 날짜: 가상 사진에 EXIF 를 붙인다
+    const ex = Buffer.alloc(8 + 18 + 18 + 20); ex.write('II'); ex.writeUInt16LE(42, 2); ex.writeUInt32LE(8, 4); ex.writeUInt16LE(1, 8); ex.writeUInt16LE(0x8769, 10); ex.writeUInt16LE(4, 12); ex.writeUInt32LE(1, 14); ex.writeUInt32LE(26, 18);
+    ex.writeUInt16LE(1, 26); ex.writeUInt16LE(0x9003, 28); ex.writeUInt16LE(2, 30); ex.writeUInt32LE(20, 32); ex.writeUInt32LE(44, 36);
+    const D = new Date(Date.now() - 3 * 864e5), z = n => String(n).padStart(2, '0'), day = [D.getFullYear(), z(D.getMonth() + 1), z(D.getDate())]; ex.write(day.join(':') + ' 04:45:00', 44);
+    const seg = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 0]), Buffer.from('Exif\0\0'), ex]); seg.writeUInt16BE(seg.length - 2, 2);
+    const j = Buffer.concat([img.subarray(0, 2), seg, img.subarray(2)]), [, w] = await mk(); await w.click('#instX'); await w.click('#mPhoto');
+    await w.setInputFiles('#camMany', { name: 'b.jpg', mimeType: 'image/jpeg', buffer: j }); await w.waitForSelector('#shots img'); await w.waitForTimeout(300);
+    await w.click('#shotNow'); await w.waitForTimeout(300);
+    ok('사진 찍은 날짜', (await w.inputValue('#fDate')) === day.join('-') && (await w.inputValue('#fTime')) === '04:45', await w.inputValue('#fDate')); ok('찍은 날 안내', await w.isVisible('#fDateH')); ok('일정 없을 때 불러오기', await w.isVisible('#cEv [data-ics]')); if (SH) await w.screenshot({ path: SH + '/9_일정없음.png' });
+    ok('오류 없음(사진)', !w.err.length, w.err); }
   // 결제취소는 합계에서 빠지고 엑셀 끝 2열에 남는다
   await p.locator('#list .row', { hasText: '9,000' }).click(); await p.click('#cPay [data-v="결제취소"]'); await p.click('#bDone'); await p.waitForTimeout(200);
   ok('취소는 합계에서 빠짐', (await p.textContent('#tot')) === '12,000', await p.textContent('#tot'));
@@ -57,7 +83,7 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   ok('사진 저장소 비움', await p.evaluate(() => new Promise(r => { const q = indexedDB.open('beopka', 1); q.onsuccess = () => { const k = q.result.transaction('img').objectStore('img').getAllKeys(); k.onsuccess = () => r(k.result.length) } })) === 0);
   ok('오류 없음', !p.err.length, p.err); ok('바깥 접속 없음', !p.out.length, p.out);
   // 새 폰에서 복원
-  const [, q] = await mk(); await q.click('#instX'); await q.click('#mForm'); ok('일정 없으면 불러오기 버튼', await q.isVisible('[data-ics]')); await q.click('[data-ics]');
+  const [, q] = await mk(); await q.click('#instX'); await q.click('#mForm'); ok('일정 없으면 불러오기 버튼', await q.isVisible('#qEv [data-ics]')); { const [fc] = await Promise.all([q.waitForEvent('filechooser'), q.click('#qEv [data-ics]')]); ok('누르면 파일 고르기', !!fc); } await q.click('[data-go=set]');
   await q.setInputFiles('#bkIn', T + '/b.txt'); await q.waitForTimeout(500); ok('복원 3건', /3건을 불러왔/.test(await q.textContent('#toastT')), await q.textContent('#toastT'));
   await q.setInputFiles('#bkIn', T + '/b.txt'); await q.waitForTimeout(400); ok('두 번 불러와도 그대로', /0건.*3건은 그대로/.test(await q.textContent('#toastT')));
   await q.reload(); await q.click('[data-go=list]'); await q.waitForTimeout(400); ok('복원 뒤 사진', await q.locator('#list img').count() === 1); ok('이름 복원', await q.inputValue('#myName') === '홍길동');
