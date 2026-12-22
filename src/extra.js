@@ -51,8 +51,16 @@ $('demoOn').onclick=()=>{const on=sched.some(x=>x.demo);sched=sched.filter(x=>!x
   if(app&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   const at=lsGet('beopka.bkAt',0),old=[...rows.values()].filter(r=>(r.createdAt||0)>at).map(r=>r.createdAt||0);
   if(old.length&&Date.now()-Math.min(...old)>14*864e5)setTimeout(()=>toast('백업 안 한 기록이 '+old.length+'건 있어요. 설정에서 백업해 주세요'),900)}
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;   // 새 판을 받으면, 아직 아무것도 시작하지 않았을 때만 바로 바꿔 연다
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!openId&&!document.body.dataset.mode&&document.body.dataset.page==='write')location.reload()});
-  navigator.serviceWorker.register('sw.js').catch(()=>{})}
+// 새 판: 열 때와 화면으로 돌아올 때 확인한다. 첫 화면에서 아무것도 안 눌렀으면 바로 바꾸고, 그 밖에는 알림 띠만 띄운다(적던 것이 날아가지 않게).
+if('serviceWorker' in navigator){const sw=navigator.serviceWorker,had=!!sw.controller,busy=()=>!!(openId||+d.amount||d.photo||d.cat||d.memo||d.names.length);
+  let reg=null;const turn=()=>{if(openId)closeOv();setTimeout(()=>location.reload(),700)};   // 0.5초 뒤 저장되는 글자까지 저장된 다음 바꾼다
+  sw.addEventListener('controllerchange',()=>{if(!had)return;if(!busy()&&!document.body.dataset.mode&&document.body.dataset.page==='write')location.reload();else $('upd').hidden=false});
+  sw.register('sw.js').then(r=>{reg=r}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&reg&&navigator.onLine)reg.update().catch(()=>{})});
+  $('updGo').onclick=()=>{if(!openId&&busy()){goPage('write');setMode('form');toast('적던 것을 먼저 저장해 주세요');return}turn()};
+  $('updChk').onclick=async()=>{if(!$('upd').hidden){$('updGo').onclick();return}
+    if(!reg||!navigator.onLine){toast('인터넷에 연결된 뒤 다시 눌러 주세요');return}
+    toast('확인하고 있어요…');try{await reg.update();if(reg.installing||reg.waiting)toast('새 화면을 받고 있어요. 곧 위에 알려 드려요');else if($('upd').hidden)toast('지금 판이 가장 새 판이에요')}catch(e){toast('확인하지 못했어요. 잠시 뒤 다시 눌러 주세요')}}
+}else $('updChk').hidden=true;
 (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>loadX().catch(()=>{}));   // 엑셀 받기를 눌렀을 때 공유 창이 바로 뜨게 미리 읽어 둠
 $('cPay').onclick=e=>{const b=e.target.closest('button');if(!b)return;edit('pay',b.dataset.v);syncSheet()};

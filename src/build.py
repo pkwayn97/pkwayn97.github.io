@@ -54,8 +54,8 @@ rep("const itemOf=r=>r.itemEdited?(r.item||''):autoItem(r);",
     "const itemOf=r=>r.itemEdited?(r.item||''):autoItem(r)+(r.pay&&r.pay!==PAYS[0]?' ('+r.pay+')':'');")
 assert s.count("s+(+r.amount||0)") == 1 and s.count("o.s+=(+r.amount||0)") == 1 and s.count("x+(+r.amount||0)") == 1
 s = s.replace("s+(+r.amount||0)", "s+net(r)").replace("o.s+=(+r.amount||0)", "o.s+=net(r)").replace("x+(+r.amount||0)", "x+net(r)")
-rep("미작성</span>':'';", "미작성</span>':'')+(r.pay==='결제취소'?'<span class=\"badge g\">결제취소</span>':'');")
-rep("const b=r.status==='review'?", "const b=(r.status==='review'?")
+rep("+' 없음</span>':'';", "+' 없음</span>':'')+(r.pay==='결제취소'?'<span class=\"badge g\">결제취소</span>':'');")
+rep("const b=lackOf(r)?", "const b=(lackOf(r)?")
 rep("mon.includes((r.date||'').slice(0,7)));", "mon.includes((r.date||'').slice(0,7))).sort((a,b)=>(a.pay==='결제취소')-(b.pay==='결제취소'));")
 rep("return {res,orphans:recs.filter(r=>!used.has(r.id))};", "return {res,orphans:recs.filter(r=>!used.has(r.id)&&r.pay!=='결제취소')};")
 
@@ -70,9 +70,13 @@ rep("const gone=rows.get(id);remove(id);dropPhoto(gone);if(stmt)runRc();toast(go
     "const gone=rows.get(id),k=gone&&(gone.imageId||'').startsWith('idb:')?gone.imageId.slice(4):'',sh=k?idb.get(k).catch(()=>null):Promise.resolve(null);"
     "sh.then(b=>{remove(id);dropPhoto(gone);if(stmt)runRc();toast(k?'기록과 사진을 지웠어요':'삭제했어요',async()=>{if(b)try{await idb.put(k,b)}catch(e){}persist(gone,true);render();if(stmt)runRc()})})};")
 
+# 새 판 알림 띠 (어느 페이지에서나 보임)
+rep('<section data-pg="write">', '<div id="upd" hidden><span>새 화면이 있어요</span><button type="button" id="updGo">지금 바꾸기</button></div>\n<section data-pg="write">')
+
 # 설정
 rep('<div class="lab">일정 불러오기 (U+웍스', '<div class="lab" id="icsBox">일정 불러오기 (U+웍스')
 rep('<p class="hint" id="icsInfo"></p>', '<p class="hint" id="icsInfo"></p>\n' + (here / 'settings.html').read_text(encoding="utf-8"))
+rep('<h2>설정</h2>', '<h2>설정</h2>\n<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 판 __PAN__</b><button type="button" id="updChk">업데이트 확인</button></div>'.replace('__PAN__', (here / 'VERSION').read_text(encoding="utf-8").strip()))
 rep('<div class="modes" id="modes">', '<div id="inst" hidden><p id="instT"></p><button type="button" id="instX">그냥 써 볼게요</button></div>\n<div class="modes" id="modes">')
 rep("$('store').textContent=window.claude?'저장소 연결 중…':'기록은 이 휴대폰(브라우저)에 저장돼요. 브라우저 데이터를 지우면 사라지니 월말에 엑셀로 받아 두세요. 홈 화면에 추가해 두면 아이콘으로 바로 열 수 있어요.';",
     "$('store').textContent='기록과 사진은 이 폰에만 저장돼요. 다른 기기나 서버로 보내지 않아요.';")

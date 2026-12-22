@@ -58,6 +58,7 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
     await p.click('#cReg [data-v="전라"]'); ok('다시 누르면 풀림', await p.locator('#cReg [aria-pressed=true]').count() === 0);
     await p.click('#cEv [data-new]').catch(() => 0); await p.click('#cEv [aria-pressed=true]'); await p.click('#cEv [data-new]'); await p.fill('#fEv', '강원 (가상) 회의'); await p.press('#fEv', 'Tab');
     ok('일정에서 권역 채움', (await p.textContent('#cReg [aria-pressed=true]')) === '충청·강원'); await p.click('#cReg [aria-pressed=true]'); ok('자동 권역도 풀림', await p.locator('#cReg [aria-pressed=true]').count() === 0);
+    await p.click('#cEv [aria-pressed=true]'); await p.click('#cEv [data-new]'); await p.fill('#fEv', '1223 (가상) 횡성군 교육'); await p.press('#fEv', 'Tab'); ok('횡성군 → 충청·강원', (await p.textContent('#cReg [aria-pressed=true]')) === '충청·강원' && /보고 골랐/.test(await p.textContent('#cRegL'))); await p.locator('#cReg').scrollIntoViewIfNeeded(); await shot('10_권역');
     await p.click('#cEv [aria-pressed=true]'); await p.click('#bDone'); ok('빈 금액 알림', /금액과 용도가 비어/.test(await p.textContent('#toastT')), await p.textContent('#toastT'));
   }
   { // 찍은 날짜: 가상 사진에 EXIF 를 붙인다
@@ -70,6 +71,10 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
     await w.click('#shotNow'); await w.waitForTimeout(300);
     ok('사진 찍은 날짜', (await w.inputValue('#fDate')) === day.join('-') && (await w.inputValue('#fTime')) === '04:45', await w.inputValue('#fDate')); ok('찍은 날 안내', await w.isVisible('#fDateH')); ok('일정 없을 때 불러오기', await w.isVisible('#cEv [data-ics]')); if (SH) await w.screenshot({ path: SH + '/9_일정없음.png' });
     ok('오류 없음(사진)', !w.err.length, w.err); }
+  ok('이유 배지', /금액·용도 없음/.test(await p.textContent('#list'))); await shot('11_배지');
+  // 상태가 옛값(review)으로 남아 있어도 다 적었으면 표시 안 함
+  await p.evaluate(() => { const a = JSON.parse(localStorage['beopka.rows']); for (const k in a) if (a[k].amount) a[k].status = 'review'; localStorage['beopka.rows'] = JSON.stringify(a) }); await p.reload(); await p.click('[data-go=list]'); await p.waitForTimeout(300);
+  ok('다 적은 기록엔 표시 없음', (await p.textContent('#chk')) === '1' && await p.locator('#list .badge.b').count() === 1);
   // 결제취소는 합계에서 빠지고 엑셀 끝 2열에 남는다
   await p.locator('#list .row', { hasText: '9,000' }).click(); await p.click('#cPay [data-v="결제취소"]'); await p.click('#bDone'); await p.waitForTimeout(200);
   ok('취소는 합계에서 빠짐', (await p.textContent('#tot')) === '12,000', await p.textContent('#tot'));

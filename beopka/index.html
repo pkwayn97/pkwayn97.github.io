@@ -131,6 +131,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="wrap">
 <header><div class="face"><svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 200 200" role="img" aria-label="이비서"><g transform="translate(100 100) scale(1.6) translate(-100 -68)"><polygon points="64,60 67,30 93,45" fill="#F1D09E" stroke="#F1D09E" stroke-width="17" stroke-linejoin="round"/><polygon points="136,60 133,30 107,45" fill="#F1D09E" stroke="#F1D09E" stroke-width="17" stroke-linejoin="round"/><polygon points="71,53 71,38 85,47" fill="#DDAE6E" stroke="#DDAE6E" stroke-width="6" stroke-linejoin="round"/><polygon points="129,53 129,38 115,47" fill="#DDAE6E" stroke="#DDAE6E" stroke-width="6" stroke-linejoin="round"/><ellipse cx="100" cy="76" rx="44" ry="37" fill="#F1D09E"/><ellipse cx="100" cy="94" rx="27" ry="17" fill="#FFF7EA"/><circle cx="82" cy="72" r="5.3" fill="#1F2A37"/><circle cx="118" cy="72" r="5.3" fill="#1F2A37"/><ellipse cx="100" cy="85" rx="7" ry="5" fill="#1F2A37"/><path d="M100 90 V96" stroke="#1F2A37" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-6 100 110)"><path d="M56 102 H144 A8 8 0 0 1 152 110 V110 A8 8 0 0 1 144 118 H56 A8 8 0 0 1 48 110 V110 A8 8 0 0 1 56 102 Z" fill="#FFFFFF" stroke="#C9D7EE" stroke-width="2"/><rect x="93" y="102" width="14" height="16" fill="#1E4E97"/><path d="M58 107.5 H86 M58 112.5 H80 M114 107.5 H142 M120 112.5 H142" stroke="#C9D7EE" stroke-width="2.2" stroke-linecap="round"/></g></g></svg></div><h1><small>이비서 · 시험판</small>법카 기록</h1><span id="today"></span></header>
 <nav class="pgs" role="tablist" aria-label="페이지"><button type="button" data-go="write" aria-pressed="true">적기</button><button type="button" data-go="list" aria-pressed="false">기록 <b id="pgTodo"></b></button><button type="button" data-go="month" aria-pressed="false">월초 취합</button><button type="button" data-go="set" aria-pressed="false">설정</button></nav>
+<div id="upd" hidden><span>새 화면이 있어요</span><button type="button" id="updGo">지금 바꾸기</button></div>
 <section data-pg="write">
 <div id="inst" hidden><p id="instT"></p><button type="button" id="instX">그냥 써 볼게요</button></div>
 <div class="modes" id="modes"><button type="button" id="mPhoto" aria-pressed="false"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>사진으로</b><small>영수증만 찍어 두고 나중에 적기</small></button><button type="button" id="mForm" aria-pressed="false"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><b>일정 보고 적기</b><small>지금 바로 적고 저장</small></button></div>
@@ -237,6 +238,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 </section>
 <section data-pg="set">
 <h2>설정</h2>
+<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 판 12/23-2</b><button type="button" id="updChk">업데이트 확인</button></div>
 <div class="lab">내 이름 (혼자 먹은 식대·음료 품명에 "1인 (이름)"으로 들어가요)</div>
 <input class="in" id="myName" placeholder="이름">
 <div class="lab">자주 쓰는 성함 (쉼표로 구분, 이 순서대로 먼저 보여요. 이비서 법인카드 메뉴 2번에서 만든 줄을 붙여 넣어도 돼요)</div>
@@ -249,6 +251,9 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="btns" style="margin-top:0"><button type="button" id="bkOut">백업 파일 만들기</button><label class="alt">백업 불러오기<input type="file" id="bkIn" accept=".json,application/json,text/plain"></label></div>
 <p class="hint" id="bkInfo"></p>
 <style>
+#upd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--yellow);color:#1F2A37;font-weight:700;border-radius:12px;padding:6px 6px 6px 14px;margin:0 0 8px}#upd[hidden]{display:none}
+#upd button{min-height:44px;border:0;border-radius:10px;background:#1E4E97;color:#fff;font-weight:700;padding:0 16px}
+#updChk{padding:0 14px}
 #inst{background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:12px 14px;margin:8px 0}
 #inst p{margin:0 0 8px;font-size:15px;word-break:keep-all}
 #inst button{border:1.5px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:4px 12px;font-size:14px;color:var(--mut)}
@@ -318,7 +323,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="f" id="pBox"><span>인원</span><div class="chips" id="cPer"></div></div>
 <div class="f" id="nBox"><span>서명 (함께한 사람)</span><input class="in" id="fNm" placeholder="새 이름을 쓰고 엔터 (이어서 계속 쓸 수 있어요)" style="margin-bottom:6px" enterkeyhint="enter" autocomplete="off" autocapitalize="off"><div class="chips" id="cNm"></div></div>
 <div class="f"><label for="fMer">가맹점 (비워도 돼요)</label><input class="in" id="fMer"></div>
-<div class="f"><span>권역 (안 골라도 돼요)</span><div class="chips" id="cReg"></div></div>
+<div class="f"><span id="cRegL"></span><div class="chips" id="cReg"></div></div>
 <div class="f"><label for="fMemo">메모 (비워도 돼요)</label><input class="in" id="fMemo"></div>
 <div class="f"><label for="fItem">품명 (자동으로 만들어져요)</label><input class="in" id="fItem"></div>
 <div class="f"><span>결제 상태</span><div class="chips" id="cPay"></div></div>
@@ -409,10 +414,21 @@ function reconcile(lines,recs){
   for(const x of res){if(x.rec)continue;const r=pick(x.line,r=>r.date&&dayDiff(r.date,x.line.date)<=1);if(r){used.add(r.id);x.rec=r}}
   return {res,orphans:recs.filter(r=>!used.has(r.id)&&r.pay!=='결제취소')};
 }
-const REGW=[['서울·경기·인천',/서울|경기|인천|수원|성남|고양|용인|부천|안산|안양|남양주|화성|평택|의정부|시흥|파주|김포|광명|군포|이천|오산|하남|양주|구리|안성|포천|의왕|여주|과천/],['충청·강원',/충청|충북|충남|대전|세종|강원|청주|충주|제천|천안|아산|서산|당진|논산|공주|춘천|원주|강릉|속초/],['경상·제주',/경상|경북|경남|부산|대구|울산|제주|포항|경주|구미|안동|창원|김해|진주|양산|거제/],['전라',/전라|전북|전남|광주광역시|전주|익산|군산|목포|여수|순천|나주|광양/]];
-// 두 권역이 함께 걸리거나 지명이 아닌 말이면 비워 둔다. 틀린 권역을 넣지 않는 것이 먼저다.
-const guessReg=ev=>{ev=String(ev||'').replace(/세종(대|문화|로)|경기\s*(대회|장)|(청렴|안전|퀴즈)\s*대전/g,' ');const h=REGW.filter(x=>x[1].test(ev));return h.length===1?h[0][0]:''};
+// 권역 찾기: ① 시·도 이름 ② 전국에 하나뿐인 시·군·구 이름. 두 권역이 걸리거나 겹치는 이름(광주·고성·중구 등)만 있으면 비워 둔다.
+// 틀린 권역을 넣지 않는 것이 먼저다. free 는 이름만으로, city·gun·gu 는 예산·음성·강화처럼 다른 뜻이 있어 '예산군'처럼 붙어야 인정한다.
+const REGD=[
+{n:'서울·경기·인천',sido:'서울|경기|인천',free:'수원|성남|고양(?!이)|용인|부천|안산|안양|남양주|화성|평택|의정부|시흥|파주|김포|광명|군포|이천|오산|하남|양주|안성|포천|의왕|여주|동두천|과천|가평|양평|연천|옹진',city:'구리',gun:'강화',
+ gu:'종로|용산|성동|광진|동대문|중랑|성북|강북|도봉|노원|은평|서대문|마포|양천|구로|금천|영등포|동작|관악|서초|강남|송파|강동|미추홀|연수|남동|부평|계양|제물포|영종|검단|장안|권선|팔달|영통|분당|수정|중원|덕양|일산동|일산서|처인|기흥|수지|만안|동안|상록|단원'},
+{n:'충청·강원',sido:'충청|충북|충남|대전|세종|강원',free:'청주|충주|제천|괴산|진천|옥천|증평|단양|천안|아산(?!병원|재단|정책)|서산|당진|논산|보령|계룡|홍성|서천|청양|태안|춘천|원주|강릉|속초|삼척|태백|홍천|횡성|영월|평창|철원|화천',city:'공주|동해',gun:'보은|음성|영동|예산|부여|금산|정선|양구|인제|양양',gu:'유성|대덕|상당|서원|흥덕|청원|동남|서북'},
+{n:'경상·제주',sido:'경상남도|경상북도|경남|경북|부산|대구|울산|제주',free:'포항|경주|김천|안동|구미|영주(?!권)|영천|문경|경산|영덕|예천|칠곡|청송|울진|울릉|청도|창원|진주|통영|김해|밀양|거제|의령|함안|창녕|함양|합천|서귀포|해운대',city:'상주|사천|양산',gun:'의성|영양|고령|봉화|성주|남해|하동|산청|거창|기장|달성|군위|울주',gu:'영도|부산진|동래|사하|금정|연제|수영|사상|수성|달서|의창|성산|마산합포|마산회원|진해'},
+{n:'전라',sido:'전라남도|전라북도|전라|전북|전남|광주광역시|광주\\s*(?:동구|서구|남구|북구|광산구)',free:'전주|익산|군산|정읍|남원|김제|임실|순창|고창|부안|목포|여수|순천(?!향)|나주|광양|담양|곡성|구례|고흥|화순|해남|영암|무안|함평|완도',city:'',gun:'완주|진안|무주|장수|보성|장흥|강진|영광|장성|진도|신안',gu:'광산|완산|덕진'}];
+const RB='(?:^|[^가-힣]|국립|한국)',RT='(?=$|[^가-힣]|청|의회|교육|보건|시설|도시|농업|문화|체육|복지|가족|장애|노인|공무원|공공|상수|선거)',RO='(?:교육지원청|경찰서|소방서|우체국|세무서|보건소|문화원|문화예술회관)';
+const REGR=REGD.map(x=>({n:x.n,sido:new RegExp(RB+'(?:'+x.sido+')'),loc:new RegExp(RB+'(?:'+[x.free,x.city&&'(?:'+x.city+')(?:시'+RT+'|'+RO+')','(?:'+x.gun+')(?:군'+RT+'|'+RO+')','(?:'+x.gu+')구'+RT].filter(Boolean).join('|')+')')}));
+const REGX=/세종(대|문화|로)|경기\s*(대회|장|운영|진행)|(청렴|안전|퀴즈|골든벨)\s*대전/g;
+const guessReg=ev=>{ev=String(ev||'').replace(REGX,' ');for(const k of ['sido','loc']){const h=REGR.filter(x=>x[k].test(ev));if(h.length)return h.length===1?h[0].n:''}return ''};
 const regOf=r=>r.region||(r.regOff?'':guessReg(r.event));
+// 덜 적은 기록인지는 저장된 상태가 아니라 내용으로 그때그때 본다 (앱을 그냥 닫아도 어긋나지 않게)
+const lackOf=r=>[r.amount?'':'금액',r.cat?'':'용도',r.date?'':'날짜'].filter(Boolean).join('·');
 const bundle=r=>/라이브/.test(r.event||'')?'청렴라이브':(regOf(r)||(r.event?'권역 미정':'일정 없음'));
 function parseIcs(t){const out=[];
   for(const b of String(t||'').replace(/\r?\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1)){
@@ -581,7 +597,7 @@ function drawQ(){
   {const p=lastFood(),b=$('qLike');if(!d.cat&&p){b.style.display='';b.textContent='지난번처럼: '+(CLAB[p.cat]||p.cat)+' '+p.persons+'인'+(p.names.length?' ('+p.names.join(', ')+')':'')}else b.style.display='none'}
   {const p=lastFood();const b=$('qSame');if(isFood(d)&&p&&!d.names.length&&d.persons===1){b.style.display='';b.textContent='지난번처럼: '+p.persons+'인'+(p.names.length?' ('+p.names.join(', ')+')':'');}else b.style.display='none'}
   {const dt=d.date||today(),w='일월화수목금토'[new Date(dt+'T00:00').getDay()];
-  $('qSum').innerHTML=(n>0||d.photo)?`<b>${+dt.slice(5,7)}/${+dt.slice(8)}(${w})</b> · ${d.cat?'<b>'+esc(CLAB[d.cat]||d.cat)+'</b>'+(isFood(d)?' '+Math.max(d.persons,d.names.length||1)+'인':''):'<i>항목 안 고름</i>'} · ${d.merchant?esc(d.merchant)+' · ':''}${d.event?esc(d.event):'<i>일정 없음</i>'}`:''}
+  $('qSum').innerHTML=(n>0||d.photo)?`<b>${+dt.slice(5,7)}/${+dt.slice(8)}(${w})</b> · ${d.cat?'<b>'+esc(CLAB[d.cat]||d.cat)+'</b>'+(isFood(d)?' '+Math.max(d.persons,d.names.length||1)+'인':''):'<i>항목 안 고름</i>'} · ${d.merchant?esc(d.merchant)+' · ':''}${d.event?esc(d.event)+(guessReg(d.event)?' <i>('+guessReg(d.event)+')</i>':''):'<i>일정 없음</i>'}`:''}
   const ok=n>0||d.photo;$('bSave').disabled=!ok;$('bSave').textContent=n>0?won(n)+'원 저장':d.photo?'사진만 저장':'저장';
 }
 $('qClr').onclick=()=>{d.amount='';drawQ()};
@@ -666,7 +682,7 @@ async function addMany(files,stay){
     }catch(e){if(e&&e.code==='not_granted')setAi(false);stop=e&&e.code==='rate_limited'?'AI 사용량이 많아 ':'AI로 읽지 못해 ';break}}}
   if(stay){render();drawShots();if(stop)toast(stop+'사진만 저장했어요');return}
   const last=made[made.length-1][0];const t=new Date(last.date+'T00:00');ym=[t.getFullYear(),t.getMonth()+1];
-  onlyTodo=[...rows.values()].some(r=>inMonth(r)&&r.status==='review');render();
+  onlyTodo=[...rows.values()].some(r=>inMonth(r)&&lackOf(r));render();
   toast((stop?stop+'일부는 사진만 넣었어요. ':'')+'사진 '+made.length+'장을 기록 '+made.length+'건으로 넣었어요. 기록 페이지에서 하나씩 눌러 확인해 주세요');
   goPage('list')}
 async function readReceipt(blob){
@@ -691,7 +707,7 @@ $('bSave').onclick=()=>{
   const ph=d.photo;persist(r,true);if(ph)attach(r,ph);
   const dt=new Date(r.date+'T00:00');ym=[dt.getFullYear(),dt.getMonth()+1];
   resetDraft();drawQ();render();
-  toast('저장했어요'+(r.status==='review'?' (나중에 확인 필요)':''),()=>{const g=rows.get(r.id);remove(r.id);dropPhoto(g)});
+  toast('저장했어요'+(lackOf(r)?' ('+lackOf(r)+' 없음)':''),()=>{const g=rows.get(r.id);remove(r.id);dropPhoto(g)});
 };
 $('bSms').onclick=()=>{$('smsT').value='';openOv('sms');setTimeout(()=>$('smsT').focus(),50)};
 $('smsT').oninput=e=>{const o=parseSms(e.target.value,new Date());if(o.amount==null)return;
@@ -719,9 +735,9 @@ function syncSheet(){
   $('nBox').style.display=isFood(r)?'':'none';
   {const ns=r.names||[];$('cNm').innerHTML=people(ns).map(x=>`<button type="button" data-v="${esc(x)}" aria-pressed="${ns.includes(x)}">${esc(x)}</button>`).join('')}
   drawEv('s');
-  chips($('cReg'),REGS,regOf(r));chips($('cPay'),PAYS,r.pay||PAYS[0]);
+  chips($('cReg'),REGS,regOf(r));chips($('cPay'),PAYS,r.pay||PAYS[0]);$('cRegL').textContent=regOf(r)&&regOf(r)===guessReg(r.event)?'권역 (일정을 보고 골랐어요. 다르면 바꿔 주세요)':'권역 (안 골라도 돼요)';
 }
-function openSheet(id){openId=id;resetEv('s');const r=rows.get(id);$('sheet').classList.toggle('rv',!!(r&&r.status==='review'&&r.imageId));syncSheet();openOv('sheet')}
+function openSheet(id){openId=id;resetEv('s');const r=rows.get(id);$('sheet').classList.toggle('rv',!!(r&&lackOf(r)&&r.imageId));syncSheet();openOv('sheet')}
 let delArm=0;
 $('bDel').onclick=()=>{if(Date.now()-delArm>2500){delArm=Date.now();const r0=rows.get(openId);$('bDel').textContent=r0&&r0.imageId?'사진도 지워요 · 한번 더':'한번 더';setTimeout(()=>$('bDel').textContent='삭제',2500);return}
   const id=openId;openId=null;lock(false);$('ov').classList.remove('on');$('sheet').classList.remove('on');$('bDel').textContent='삭제';delArm=0;const gone=rows.get(id),k=gone&&(gone.imageId||'').startsWith('idb:')?gone.imageId.slice(4):'',sh=k?idb.get(k).catch(()=>null):Promise.resolve(null);sh.then(b=>{remove(id);dropPhoto(gone);if(stmt)runRc();toast(k?'기록과 사진을 지웠어요':'삭제했어요',async()=>{if(b)try{await idb.put(k,b)}catch(e){}persist(gone,true);render();if(stmt)runRc()})})};
@@ -745,10 +761,10 @@ $('cReg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=ro
 const inMonth=r=>(r.date||'').startsWith(ym[0]+'-'+pad(ym[1]));
 const sorted=()=>[...rows.values()].filter(inMonth).sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')));
 let onlyTodo=false,dayF='';
-const stOf=r=>r.status==='review'?'todo':'ok';
-const visible=()=>sorted().filter(r=>(!onlyTodo||r.status==='review')&&(!dayF||r.date===dayF));
+const stOf=r=>lackOf(r)?'todo':'ok';
+const visible=()=>sorted().filter(r=>(!onlyTodo||lackOf(r))&&(!dayF||r.date===dayF));
 function drawCal(all){const el=$('cal');if(view!=='date'){el.style.display='none';return}el.style.display='';
-  const by=new Map();for(const r of all){if(!r.date)continue;const o=by.get(r.date)||{s:0,t:0};o.s+=net(r);if(r.status==='review')o.t++;by.set(r.date,o)}
+  const by=new Map();for(const r of all){if(!r.date)continue;const o=by.get(r.date)||{s:0,t:0};o.s+=net(r);if(lackOf(r))o.t++;by.set(r.date,o)}
   const first=new Date(ym[0],ym[1]-1,1).getDay(),last=new Date(ym[0],ym[1],0).getDate(),td=today();
   let h=[...'일월화수목금토'].map(x=>'<i>'+x+'</i>').join('')+'<span></span>'.repeat(first);
   for(let i=1;i<=last;i++){const k=ym[0]+'-'+pad(ym[1])+'-'+pad(i),o=by.get(k);
@@ -756,18 +772,18 @@ function drawCal(all){const el=$('cal');if(view!=='date'){el.style.display='none
     h+=`<button type="button" data-d="${k}" class="${o?'has':''}${o&&o.t?' todo':''}${k===td?' tdy':''}" aria-pressed="${dayF===k}" aria-label="${i}일${o?' '+won(o.s)+'원':''}${o&&o.t?' 미작성 '+o.t+'건':''}"><b>${i}</b><small>${amt||'&nbsp;'}</small></button>`}
   el.innerHTML=h}
 function rowHtml(r){
-  const u=imgUrl(r);const b=(r.status==='review'?'<span class="badge b">미작성</span>':'')+(r.pay==='결제취소'?'<span class="badge g">결제취소</span>':'');
+  const u=imgUrl(r);const b=(lackOf(r)?'<span class="badge b">'+lackOf(r)+' 없음</span>':'')+(r.pay==='결제취소'?'<span class="badge g">결제취소</span>':'');
   const dd=(r.date||'').slice(5).replace('-','/');
   return `<button class="row st-${stOf(r)}" data-id="${esc(r.id)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="ph">${esc((r.cat||'?').slice(0,2))}</span>`}
-  <span><span class="m">${esc(itemOf(r)||r.merchant||'항목 미선택')}${b}</span><span class="s"><span class="num">${esc(dd)} ${esc(r.time||'')}</span>${r.merchant?' · '+esc(r.merchant):''}${view!=='event'&&r.event?' · '+esc(r.event):''}</span></span>
+  <span><span class="m">${esc(itemOf(r)||r.merchant||(r.imageId?'영수증 사진':'용도 안 고름'))}${b}</span><span class="s"><span class="num">${esc(dd)} ${esc(r.time||'')}</span>${r.merchant?' · '+esc(r.merchant):''}${view!=='event'&&r.event?' · '+esc(r.event):''}</span></span>
   <span class="a num">${r.amount==null?'-':won(r.amount)}</span></button>`;
 }
-function render(){{const n=[...rows.values()].filter(r=>r.status==='review').length;$('pgTodo').textContent=n?n:''}
+function render(){{const n=[...rows.values()].filter(r=>lackOf(r)).length;$('pgTodo').textContent=n?n:''}
   $('mlabel').textContent=ym[0]+'년 '+ym[1]+'월';
   const all=sorted();if(dayF&&!dayF.startsWith(ym[0]+'-'+pad(ym[1])))dayF='';
   if(view!=='date')dayF='';
   const list=visible();drawCal(all);
-  const ckAll=all.filter(r=>r.status==='review').length;if(!ckAll)onlyTodo=false;
+  const ckAll=all.filter(r=>lackOf(r)).length;if(!ckAll)onlyTodo=false;
   $('chkbox').setAttribute('aria-pressed',String(onlyTodo));
   $('fltBar').classList.toggle('on',onlyTodo||!!dayF);
   $('fltT').textContent=[dayF?(+dayF.slice(5,7))+'월 '+(+dayF.slice(8))+'일':'',onlyTodo?'미작성만':''].filter(Boolean).join(' · ')+' 보는 중 ('+visible().length+'건)';
@@ -782,7 +798,7 @@ function render(){{const n=[...rows.values()].filter(r=>r.status==='review').len
     return `<div class="grp"><span>${esc(lab)}</span><span class="num">${won(s)}원</span></div>`+(view==='date'?[...a].reverse():a).map(rowHtml).join('')}).join('');
 }
 $('list').onclick=e=>{const b=e.target.closest('.row');if(b)openSheet(b.dataset.id)};
-$('chkbox').onclick=()=>{if(!onlyTodo&&!sorted().some(r=>r.status==='review')){toast('미작성 기록이 없어요');return}onlyTodo=!onlyTodo;render()};
+$('chkbox').onclick=()=>{if(!onlyTodo&&!sorted().some(r=>lackOf(r))){toast('미작성 기록이 없어요');return}onlyTodo=!onlyTodo;render()};
 $('chkbox').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('chkbox').onclick()}};
 $('cal').onclick=e=>{const b=e.target.closest('button');if(!b)return;dayF=dayF===b.dataset.d?'':b.dataset.d;render()};
 $('fltX').onclick=()=>{onlyTodo=false;dayF='';render()};
@@ -856,7 +872,7 @@ $('myName').value=myName;$('myName').oninput=e=>{myName=e.target.value.trim();ls
 for(const r of Object.values(lsAll()))rows.set(r.id,r);
 let shotIds=[];
 function setMode(m){document.body.dataset.mode=m;$('mPhoto').setAttribute('aria-pressed',String(m==='photo'));$('mForm').setAttribute('aria-pressed',String(m==='form'));if(m==='photo')drawShots()}
-function drawShots(){const n=shotIds.filter(id=>rows.has(id)).length,all=[...rows.values()].filter(r=>r.status==='review'&&r.imageId).length;
+function drawShots(){const n=shotIds.filter(id=>rows.has(id)).length,all=[...rows.values()].filter(r=>lackOf(r)&&r.imageId).length;
   $('camT').textContent=n?'한 장 더 찍기':'영수증 찍기';$('shotInfo').textContent=n?'방금 '+n+'장 저장했어요':(all?'아직 안 적은 사진이 '+all+'장 있어요':'');
   $('shots').innerHTML=shotIds.filter(id=>rows.has(id)).slice(-12).reverse().map(id=>{const u=imgUrl(rows.get(id));return u?`<img src="${u}" alt="찍어 둔 영수증" data-id="${id}">`:''}).join('');
   $('shotNow').style.display=n?'':'none';
@@ -925,9 +941,17 @@ $('demoOn').onclick=()=>{const on=sched.some(x=>x.demo);sched=sched.filter(x=>!x
   if(app&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   const at=lsGet('beopka.bkAt',0),old=[...rows.values()].filter(r=>(r.createdAt||0)>at).map(r=>r.createdAt||0);
   if(old.length&&Date.now()-Math.min(...old)>14*864e5)setTimeout(()=>toast('백업 안 한 기록이 '+old.length+'건 있어요. 설정에서 백업해 주세요'),900)}
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;   // 새 판을 받으면, 아직 아무것도 시작하지 않았을 때만 바로 바꿔 연다
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!openId&&!document.body.dataset.mode&&document.body.dataset.page==='write')location.reload()});
-  navigator.serviceWorker.register('sw.js').catch(()=>{})}
+// 새 판: 열 때와 화면으로 돌아올 때 확인한다. 첫 화면에서 아무것도 안 눌렀으면 바로 바꾸고, 그 밖에는 알림 띠만 띄운다(적던 것이 날아가지 않게).
+if('serviceWorker' in navigator){const sw=navigator.serviceWorker,had=!!sw.controller,busy=()=>!!(openId||+d.amount||d.photo||d.cat||d.memo||d.names.length);
+  let reg=null;const turn=()=>{if(openId)closeOv();setTimeout(()=>location.reload(),700)};   // 0.5초 뒤 저장되는 글자까지 저장된 다음 바꾼다
+  sw.addEventListener('controllerchange',()=>{if(!had)return;if(!busy()&&!document.body.dataset.mode&&document.body.dataset.page==='write')location.reload();else $('upd').hidden=false});
+  sw.register('sw.js').then(r=>{reg=r}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&reg&&navigator.onLine)reg.update().catch(()=>{})});
+  $('updGo').onclick=()=>{if(!openId&&busy()){goPage('write');setMode('form');toast('적던 것을 먼저 저장해 주세요');return}turn()};
+  $('updChk').onclick=async()=>{if(!$('upd').hidden){$('updGo').onclick();return}
+    if(!reg||!navigator.onLine){toast('인터넷에 연결된 뒤 다시 눌러 주세요');return}
+    toast('확인하고 있어요…');try{await reg.update();if(reg.installing||reg.waiting)toast('새 화면을 받고 있어요. 곧 위에 알려 드려요');else if($('upd').hidden)toast('지금 판이 가장 새 판이에요')}catch(e){toast('확인하지 못했어요. 잠시 뒤 다시 눌러 주세요')}}
+}else $('updChk').hidden=true;
 (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>loadX().catch(()=>{}));   // 엑셀 받기를 눌렀을 때 공유 창이 바로 뜨게 미리 읽어 둠
 $('cPay').onclick=e=>{const b=e.target.closest('button');if(!b)return;edit('pay',b.dataset.v);syncSheet()};
 }
