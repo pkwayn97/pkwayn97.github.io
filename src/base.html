@@ -298,6 +298,52 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 .toast.on{display:flex}
 .toast button{border:0;background:none;color:var(--hot);font-weight:700;padding:4px}
 </style>
+<style>
+/* 색은 역할로만 쓴다: 노랑 = 누를 것 하나, 남색+밝은 테두리 = 고른 것, 초록 = 끝난 것, 주황 = 덜 적은 것 (12/23 지완님이 고른 1안) */
+/* 공통: 역할별 색으로 다시 연결 (고른 것 sel / 누를 것 act / 끝난 것 ok / 덜 적은 것 todo) */
+.chips button[aria-pressed=true],.chips .tg[aria-pressed=true],.sheet .chips button[aria-pressed=true],.evc .g button[aria-pressed=true],body .modes button[aria-pressed=true]{background:var(--sel-bg);color:var(--sel-ink);border-color:var(--sel-line)}
+.evs button[aria-pressed=true] .d,.evc .g button[aria-pressed=true] small,body .modes button[aria-pressed=true] svg{color:inherit}
+.pgs button[aria-pressed=true]{background:var(--sel-bg);color:var(--sel-ink)}
+.tabs button[aria-pressed=true]{background:var(--sel-bg);color:var(--sel-ink)}
+#cal button[aria-pressed=true],#cal button[aria-pressed=true] small{background-color:var(--sel-bg);color:var(--sel-ink)}
+#bSave,.acts .done,.evs .go{background:var(--act-bg);color:var(--act-ink)}
+#bSave:disabled{background:var(--off-bg);color:var(--mut)}
+#shotNow{background:var(--card);color:var(--ink);border:1.5px solid var(--act-line)}
+.pgs b{color:var(--todo)}
+.badge.b{background:var(--todo-bg);color:var(--todo-ink)}
+.row.st-todo{border-left-color:var(--todo)}.row.st-ok{border-left-color:var(--ok)}
+#cal button.todo::after{background:var(--todo)}
+.legend span:first-child{--c:var(--todo)!important}.legend span:last-child{--c:var(--ok)!important}
+.eamtw.no{border-color:var(--todo)}
+.sw button[aria-pressed=true]{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok-ink)}
+.acts .del{color:var(--mut)}
+.evs .tr{background:var(--tag-bg);color:var(--tag-ink)}
+.evc .g button.has{background:var(--tag-bg)}
+.same{border-style:solid;border-color:var(--line);background:var(--card);color:var(--blue)}
+#qCat.one button+button{padding-left:12px;padding-right:12px}
+.pgs button[aria-pressed=true] b{color:inherit}
+
+/* 1안 남색 바탕 + 노랑 버튼 하나 */
+:root{--bg:light-dark(#F2F5FA,#0F1826);--card:light-dark(#FFFFFF,#1A2536);--ink:light-dark(#1F2A37,#EDF2FA);--mut:light-dark(#566072,#A9B8CD);--line:light-dark(#D5DEEB,#31415A);--blue:light-dark(#1E4E97,#9CC0F7);
+--sel-bg:light-dark(#DCE8FA,#24426F);--sel-ink:light-dark(#163E7C,#FFFFFF);--sel-line:light-dark(#1E4E97,#8FB4F0);
+--act-bg:#FFC94D;--act-ink:#1F2A37;--act-line:#FFC94D;--off-bg:light-dark(#E3E9F2,#25324A);
+--todo:light-dark(#B84A12,#FF9E70);--todo-bg:light-dark(#FCE4D8,#4A2C22);--todo-ink:light-dark(#8F370A,#FFC2A3);
+--ok:light-dark(#18804F,#4CC38A);--ok-bg:#18804F;--ok-ink:#fff;--tag-bg:light-dark(#E9F0FB,#223553);--tag-ink:light-dark(#1E4E97,#B9D3FB)}
+.amt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.amt small{color:var(--mut);opacity:1}.amt b.z{opacity:1;color:var(--mut)}
+.amt .clr{background:var(--off-bg)}
+.pgs{background:none;border-bottom:1.5px solid var(--line);border-radius:0;padding:0}
+.pgs button{border-radius:0}.pgs button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 -3px 0 var(--sel-line)}
+.shot#lCam{background:var(--act-bg);color:var(--act-ink)}
+/* 그 뒤에 생긴 칸: 나눠 보기·사진 모음·다른 달 알림·버튼 줄 */
+#flts [data-f=todo] b,#grid .st-todo span,#oth{color:var(--todo)}
+#grid span{border-top-color:var(--ok)}#grid .st-todo span{border-top-color:var(--todo)}
+.btns button,.btns label{background:var(--act-bg);color:var(--act-ink)}
+.btns .alt,[data-pg=set] .btns button,[data-pg=set] .btns label{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btns #shotNow{background:var(--card);color:var(--ink);border-color:var(--act-line)}
+.sheet .chips button.go{background:var(--bg);color:var(--ink);border-color:var(--act-line)}
+.badge{background:var(--todo-bg);color:var(--todo-ink)}.badge.g{background:var(--line);color:var(--ink)}
+</style>
 <div class="ov" id="ov"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="기록 수정">
 <div class="shx"><span>기록 확인·수정</span><button id="bX" aria-label="닫기">닫기 ✕</button></div>
