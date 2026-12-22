@@ -70,6 +70,18 @@ rep("const gone=rows.get(id);remove(id);dropPhoto(gone);if(stmt)runRc();toast(go
     "const gone=rows.get(id),k=gone&&(gone.imageId||'').startsWith('idb:')?gone.imageId.slice(4):'',sh=k?idb.get(k).catch(()=>null):Promise.resolve(null);"
     "sh.then(b=>{remove(id);dropPhoto(gone);if(stmt)runRc();toast(k?'기록과 사진을 지웠어요':'삭제했어요',async()=>{if(b)try{await idb.put(k,b)}catch(e){}persist(gone,true);render();if(stmt)runRc()})})};")
 
+# 사진 글자 읽기: AI 대신 폰 안 글자 인식(ocr.js)
+rep("if(!sample||!aiOn||!blob)return;", "if(!ocrOn||!blob)return;")
+rep("if(sample&&aiOn){busy(true)", "if(ocrOn){busy(true)")
+i = s.index("const askReceipt="); s = s[:i] + "const askReceipt=blob=>ocrRead(blob);" + s[s.index("\n", i):]
+i = s.index("const RC_PROMPT="); s = s[:i] + s[s.index("\n", i) + 1:]
+rep("stop=e&&e.code==='rate_limited'?'AI 사용량이 많아 ':'AI로 읽지 못해 ';", "stop='글자를 읽지 못해 ';")
+rep("e&&e.code==='rate_limited'?'지금은 AI 사용량이 많아요. 금액은 직접 눌러 주세요':'사진을 AI로 읽지 못했어요. 금액은 직접 눌러 주세요'", "'사진 글자를 읽지 못했어요. 금액은 직접 눌러 주세요'")
+rep("      if(got.length){const p=sameMer(", "      if(o.amount&&r.amount===o.amount)r.chk=true;\n      if(got.length){const p=sameMer(")
+rep("const got=applyReceipt(await askReceipt(blob),r);read++;", "const o=await askReceipt(blob),got=applyReceipt(o,r);read++;")
+rep("    const got=applyReceipt(o);if(hintMer())", "    const had=!!d.amount,got=applyReceipt(o);d.ocr=!had&&!!d.amount;if(hintMer())")
+rep("'<i>일정 없음</i>'}`:''}", "'<i>일정 없음</i>'}${d.ocr&&d.photo&&n>0?' · <b>사진에서 읽음, 확인해 주세요</b>':''}`:''}")
+
 # 새 판 알림 띠 (어느 페이지에서나 보임)
 rep('<section data-pg="write">', '<div id="upd" hidden><span>새 화면이 있어요</span><button type="button" id="updGo">지금 바꾸기</button></div>\n<section data-pg="write">')
 
@@ -84,7 +96,7 @@ rep("  const C=window.claude;if(!C)return;", "  return;const C=null;")
 i = s.index("  return;const C=null;")          # claude.ai 전용 저장소 연결은 통째로 뺀다
 j = s.index("\n})();\n}\n</script>", i)
 k = s.rindex("(async()=>{", 0, i)
-s = s[:k] + (here / 'extra.js').read_text(encoding="utf-8") + "}\n</script>" + s[j + len("\n})();\n}\n</script>"):]
+s = s[:k] + (here / 'ocr_read.js').read_text(encoding="utf-8") + (here / 'ocr.js').read_text(encoding="utf-8") + (here / 'extra.js').read_text(encoding="utf-8") + "}\n</script>" + s[j + len("\n})();\n}\n</script>"):]
 
 assert not re.search(r'https?://(?!www\.w3\.org)', s), '바깥 주소가 남아 있음'
 out.mkdir(parents=True, exist_ok=True)

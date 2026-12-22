@@ -9,5 +9,5 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const key = e.request.mode === 'navigate' ? './' : e.request;
-  e.respondWith(caches.open(C).then(c => c.match(key, { ignoreSearch: true })).then(r => r || fetch(e.request)));
+  e.respondWith(caches.open(C).then(c => c.match(key, { ignoreSearch: true })).then(r => r || caches.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));   // 글자 인식 파일은 스위치를 켤 때 따로 저장한 것(bkocr-1)을 쓴다
 });
