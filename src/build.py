@@ -51,6 +51,32 @@ rep("에는 불러온 일정이 없어요. 위에서 날짜를 바꾸거나 아�
     "에는 불러온 일정이 없어요.${sched.length?' 위에서 날짜를 바꾸거나 아래에서 골라 주세요.':''}</div>${sched.length?'':'<button type=\"button\" class=\"more\" data-ics=\"1\" aria-pressed=\"false\">일정 파일 불러오기</button>'}`)")
 rep("  if(b.dataset.more){evAll=true;drawQ();return}", "  if(b.dataset.ics){goPage('set');$('icsBox').scrollIntoView({block:'center'});return}\n  if(b.dataset.more){evAll=true;drawQ();return}")
 
+# 결제 상태(결제취소·재구매)는 결제 뒤에 생기는 일이라 기록 수정에서만 고른다. 적기 화면에는 칸을 늘리지 않는다.
+rep('<div class="acts"><button class="del" id="bDel">', '<div class="f"><span>결제 상태</span><div class="chips" id="cPay"></div></div>\n<div class="acts"><button class="del" id="bDel">')
+rep("  $('bSet').setAttribute('aria-pressed',String(!!r.settled));", "  $('bSet').setAttribute('aria-pressed',String(!!r.settled));chips($('cPay'),PAYS,r.pay||PAYS[0]);")
+rep("const itemOf=r=>r.itemEdited?(r.item||''):autoItem(r);",
+    "const PAYS=['정상','결제취소','재구매'],net=r=>r.pay==='결제취소'?0:(+r.amount||0);\n"
+    "const itemOf=r=>r.itemEdited?(r.item||''):autoItem(r)+(r.pay&&r.pay!==PAYS[0]?' ('+r.pay+')':'');")
+assert s.count("s+(+r.amount||0)") == 1 and s.count("o.s+=(+r.amount||0)") == 1 and s.count("x+(+r.amount||0)") == 1
+s = s.replace("s+(+r.amount||0)", "s+net(r)").replace("o.s+=(+r.amount||0)", "o.s+=net(r)").replace("x+(+r.amount||0)", "x+net(r)")
+rep("r.settled?'<span class=\"badge g\">정산완료</span>':'';", "(r.pay==='결제취소'?'<span class=\"badge g\">결제취소</span>':'')+(r.settled?'<span class=\"badge g\">정산완료</span>':'');")
+rep("mon.includes((r.date||'').slice(0,7)));", "mon.includes((r.date||'').slice(0,7))).sort((a,b)=>(a.pay==='결제취소')-(b.pay==='결제취소'));")
+rep("return {res,orphans:recs.filter(r=>!used.has(r.id))};", "return {res,orphans:recs.filter(r=>!used.has(r.id)&&r.pay!=='결제취소')};")
+
+# 엑셀: 예전 14열 뒤에 2열만 더한다. 순서와 이름은 이비서 PC 와 맞춘 것이라 바꾸지 말 것.
+rep("'메모','증빙사진','서명'];", "'메모','증빙사진','서명','상태','행사일'];")
+rep("isFood(r)?(r.names||[]).join(', '):''];", "isFood(r)?(r.names||[]).join(', '):'',r.pay||PAYS[0],evDay(r)];")
+rep("const loadX=", "const evDay=r=>{const a=sched.filter(x=>x.n===r.event).sort((x,y)=>dayDiff(x.s,r.date||today())-dayDiff(y.s,r.date||today()))[0];return a?a.s:''};\nconst loadX=")
+rep(",12,16,7,24];const bs", ",12,16,7,24,9,11];const bs")
+
+# 지운 뒤 5초 안에 되돌리기 (사진 포함)
+rep("const gone=rows.get(id);remove(id);dropPhoto(gone);if(stmt)runRc();toast(gone&&gone.imageId?'기록과 사진을 지웠어요':'삭제했어요')};",
+    "const gone=rows.get(id),k=gone&&(gone.imageId||'').startsWith('idb:')?gone.imageId.slice(4):'',sh=k?idb.get(k).catch(()=>null):Promise.resolve(null);"
+    "sh.then(b=>{remove(id);dropPhoto(gone);if(stmt)runRc();toast(k?'기록과 사진을 지웠어요':'삭제했어요',async()=>{if(b)try{await idb.put(k,b)}catch(e){}persist(gone,true);render();if(stmt)runRc()})})};")
+
+# 일정: 고른 것은 크게, 자동으로 골랐으면 알려 주고, 여럿이면 고르라고 한다
+rep("$('qEv').innerHTML=(exact.length?'':", "$('qEv').innerHTML=(exact.length>1&&!d.event?`<div class=\"none\">이 날 일정이 ${exact.length}개예요. 하나 골라 주세요.</div>`:exact.length===1&&d.event===exact[0]?'<div class=\"none\">하나뿐이라 골라 뒀어요. 아니면 눌러서 빼세요.</div>':'')+(exact.length?'':")
+
 # 설정
 rep('<div class="lab">일정 불러오기 (U+웍스', '<div class="lab" id="icsBox">일정 불러오기 (U+웍스')
 rep('<p class="hint" id="icsInfo"></p>', '<p class="hint" id="icsInfo"></p>\n' + (here / 'settings.html').read_text(encoding="utf-8"))

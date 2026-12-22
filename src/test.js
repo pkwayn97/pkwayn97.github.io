@@ -16,7 +16,7 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   await p.fill('#myName', '홍길동'); await p.click('#demoOn'); await p.waitForTimeout(100); await shot('4_설정');
   await p.click('[data-go=write]');
   ok('첫 화면은 둘 중 하나', await p.isVisible('#mPhoto') && !(await p.isVisible('#formBox')));
-  await p.click('#mForm');
+  await p.click('#mForm'); await p.click('#qEv [aria-pressed=true]'); ok('한 번에 풀림', await p.locator('#qEv [aria-pressed=true]').count() === 0); await p.click('#qEv button >> nth=0');
   ok('오늘 가상 일정 자동', /골든벨/.test(await p.textContent('#qEv [aria-pressed=true]')));
   const order = await p.evaluate(() => ['qEv', 'qCat', 'qAmt', 'qPer'].map(i => document.getElementById(i).compareDocumentPosition(document.getElementById('qMore'))));
   ok('순서', order.every(x => x & 4));
@@ -44,6 +44,13 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   ok('비행기 모드로 열림', await p.isVisible('#mForm'));
   await p.click('[data-go=list]'); ok('비행기 모드 기록 보임', (await p.textContent('#cnt')) === '3');
   const [x2] = await Promise.all([p.waitForEvent('download'), p.click('#xlsx')]); ok('비행기 모드 엑셀', !!x2);
+  // 결제취소는 합계에서 빠지고 엑셀 끝 2열에 남는다
+  await p.locator('#list .row', { hasText: '9,000' }).click(); await p.click('#cPay [data-v="결제취소"]'); await p.click('#bDone'); await p.waitForTimeout(200);
+  ok('취소는 합계에서 빠짐', (await p.textContent('#tot')) === '12,000', await p.textContent('#tot'));
+  const [x3] = await Promise.all([p.waitForEvent('download'), p.click('#xlsx')]); await x3.saveAs((SH || T) + '/취소포함.xlsx');
+  const sum = async () => p.evaluate(() => new Promise(r => { const q = indexedDB.open('beopka', 1); q.onsuccess = () => { const k = q.result.transaction('img').objectStore('img').getAllKeys(); k.onsuccess = () => r(k.result.length) } }));
+  await p.locator('#list .row:has(img)').click(); await p.click('#bDel'); await p.click('#bDel'); await p.waitForTimeout(300); ok('지우면 사진도', await sum() === 0);
+  await p.click('#toastB'); await p.waitForTimeout(400); ok('되돌리면 사진까지', await sum() === 1 && (await p.textContent('#cnt')) === '3' && await p.locator('#list img').count() === 1);
   // 지우면 사진도
   await p.locator('#list .row:has(img)').click(); ok('사진 크게', await p.evaluate(() => document.getElementById('sheet').classList.contains('rv')));
   await p.click('#bDel'); await p.click('#bDel'); await p.waitForTimeout(300);
