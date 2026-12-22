@@ -61,7 +61,7 @@ rep("return {res,orphans:recs.filter(r=>!used.has(r.id))};", "return {res,orphan
 
 # 엑셀: 예전 14열 뒤에 2열만 더한다. 순서와 이름은 이비서 PC 와 맞춘 것이라 바꾸지 말 것.
 rep("'메모','증빙사진','서명'];", "'메모','증빙사진','서명','상태','행사일'];")
-rep("isFood(r)?(r.names||[]).join(', '):''];", "isFood(r)?(r.names||[]).join(', '):'',r.pay||PAYS[0],evDay(r)];")
+rep("(r.names||[]).join(', ')];", "(r.names||[]).join(', '),r.pay||PAYS[0],evDay(r)];")
 rep("const loadX=", "const evDay=r=>{const a=sched.filter(x=>x.n===r.event).sort((x,y)=>dayDiff(x.s,r.date||today())-dayDiff(y.s,r.date||today()))[0];return a?a.s:''};\nconst loadX=")
 rep(",12,16,7,24];const bs", ",12,16,7,24,9,11];const bs")
 

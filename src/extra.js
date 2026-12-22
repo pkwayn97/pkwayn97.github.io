@@ -36,7 +36,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   const s=o.set||{};if(!myName&&typeof s.name==='string'){myName=s.name;$('myName').value=myName;lsSet('beopka.name',myName)}
   if(Array.isArray(s.peopleList)){peopleList=[...new Set([...peopleList,...s.peopleList.map(String)])];lsSet('beopka.peopleList',peopleList);$('peopleIn').value=peopleList.join(', ')}
   if(!sched.some(x=>!x.demo)&&Array.isArray(s.sched)){const g=s.sched.filter(x=>x&&typeof x.n==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.s||'')&&/^\d{4}-\d\d-\d\d$/.test(x.e||''));if(g.length){sched=[...sched,...g];lsSet('beopka.sched',sched)}}
-  icsInfo();resetDraft();drawQ();render();bkInfo();photoUse();
+  icsInfo();drawWho();resetDraft();drawQ();render();bkInfo();photoUse();
   toast('기록 '+add+'건을 불러왔어요'+(same?' (이미 있는 '+same+'건은 그대로)':'')+(bad?' (읽지 못한 줄 '+bad+'건)':''))};
 function drawDemo(){const on=sched.some(x=>x.demo);$('demoOn').setAttribute('aria-pressed',String(on));$('demoOn').textContent=on?'켜짐':'꺼짐'}
 $('demoOn').onclick=()=>{const on=sched.some(x=>x.demo);sched=sched.filter(x=>!x.demo);

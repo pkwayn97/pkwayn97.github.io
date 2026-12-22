@@ -29,7 +29,7 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   await p.click('#mPhoto');
   const img = Buffer.from(await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1600; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 1600); x.fillStyle = '#111'; x.font = '60px sans-serif'; x.fillText('가상 영수증 12,000원', 60, 300); return c.toDataURL('image/jpeg').split(',')[1] }), 'base64');
   await p.setInputFiles('#cam', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: img }); await p.waitForSelector('#shots img'); await p.waitForTimeout(300); await shot('3_사진으로');
-  ok('사진 기록 미작성', (await p.textContent('#pgTodo')) === '1');
+  ok('사진 기록 입력 필요', (await p.textContent('#pgTodo')) === '1');
   await p.reload(); await p.waitForTimeout(300);
   await p.click('[data-go=list]'); await p.waitForTimeout(400);
   ok('다시 열어도 3건', (await p.textContent('#cnt')) === '3', await p.textContent('#cnt'));
@@ -51,7 +51,7 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
     ok('가로 넘침 없음', await p.evaluate(() => { const s = document.getElementById('sheet'); return s.scrollWidth <= s.clientWidth }));
     ok('정산 칸 없음', !(await p.getByText('정산').count()));
     ok('권역 저절로 안 골라짐', await p.locator('#cReg [aria-pressed=true]').count() === 0);
-    ok('그날 일정 추천', /추천.*골든벨/.test(await p.textContent('#cEv button >> nth=0')));
+    ok('그날 일정 맨 앞', /골든벨/.test(await p.textContent('#cEv button >> nth=0')));
     await p.click('#cEvCal'); await p.locator('#cEvC').scrollIntoViewIfNeeded(); await shot('7_달력'); await p.click('#cEvC button.has >> nth=0'); await p.waitForTimeout(100);
     ok('달력에서 고름', /라이브/.test(await p.textContent('#cEv [aria-pressed=true]')) && !(await p.isVisible('#cEvC'))); await shot('8_고른뒤');
     await p.click('#cReg [data-v="전라"]'); ok('권역 고름', await p.locator('#cReg [aria-pressed=true]').count() === 1);
@@ -83,7 +83,7 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   await p.locator('#list .row:has(img)').click(); await p.click('#bDel'); await p.click('#bDel'); await p.waitForTimeout(300); ok('지우면 사진도', await sum() === 0);
   await p.click('#toastB'); await p.waitForTimeout(400); ok('되돌리면 사진까지', await sum() === 1 && (await p.textContent('#cnt')) === '3' && await p.locator('#list img').count() === 1);
   // 지우면 사진도
-  await p.locator('#list .row:has(img)').click(); ok('사진 크게', await p.evaluate(() => document.getElementById('sheet').classList.contains('rv')));
+  await p.locator('#list .row:has(img)').click(); ok('사진 크게', await p.isVisible('#sPh'));
   await p.click('#bDel'); await p.click('#bDel'); await p.waitForTimeout(300);
   ok('사진 저장소 비움', await p.evaluate(() => new Promise(r => { const q = indexedDB.open('beopka', 1); q.onsuccess = () => { const k = q.result.transaction('img').objectStore('img').getAllKeys(); k.onsuccess = () => r(k.result.length) } })) === 0);
   ok('오류 없음', !p.err.length, p.err); ok('바깥 접속 없음', !p.out.length, p.out);
@@ -96,5 +96,33 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   await q.click('[data-go=set]'); await q.setInputFiles('#icsIn', T + '/c.ics'); await q.waitForTimeout(200); ok('ics 불러오기', /1건/.test(await q.textContent('#icsInfo')), await q.textContent('#icsInfo'));
   await q.setInputFiles('#bkIn', T + '/a.xlsx'); await q.waitForTimeout(200); ok('엉뚱한 파일 거절', /아니에요/.test(await q.textContent('#toastT')));
   ok('오류 없음(새 폰)', !q.err.length, q.err);
+  { // 나눠 보기·넣은 순서·사진 누르기·내 일정 추천 (가상 이름)
+    const [, r] = await mk(), td = await r.evaluate(() => { const t = new Date(), z = n => String(n).padStart(2, '0'); return '' + t.getFullYear() + z(t.getMonth() + 1) + z(t.getDate()) });
+    const ev = (n, h) => `BEGIN:VEVENT\nSUMMARY:${n}\nDTSTART;TZID=Asia/Seoul:${td}T${h}0000\nDTEND;TZID=Asia/Seoul:${td}T${+h + 1}0000\nEND:VEVENT\n`;
+    const ics = (n, l) => { fs.writeFileSync(T + '/' + n, 'BEGIN:VCALENDAR\n' + l.join('') + 'END:VCALENDAR'); return T + '/' + n };
+    const two = ics('two.ics', [ev('가나시 영업방문(홍길순, 이도령)', '10'), ev('다라공단 청렴교육(김가상,홍길동)', '15'), ev('마바구 골든벨(홍길동 대리)', '09'), ev('이름 없는 일정', '11')]);
+    await r.click('#instX'); await r.click('[data-go=set]'); await r.setInputFiles('#icsIn', two); await r.waitForTimeout(200); await r.click('[data-go=write]');
+    const who = await r.locator('#whoL button').allTextContents(); ok('누구인지 한 번 묻기', who[0] === '홍길동' && who.length === 4, who); await r.waitForTimeout(2600); if (SH) await r.screenshot({ path: SH + '/12_누구.png' });
+    await r.click('#mForm'); ok('이름 모르면 추천 없음', await r.locator('#qEv .tr').count() === 0 && await r.locator('#qEv [data-v][aria-pressed=true]').count() === 0);
+    await r.click('#whoL button >> nth=0'); ok('고르면 안 물음', !(await r.isVisible('#who')));
+    const evs = await r.locator('#qEv button[data-v]').allTextContents(); ok('내 일정 둘 다 추천·맨 위', /추천.*홍길동/.test(evs[0]) && /추천.*홍길동/.test(evs[1]) && !/추천/.test(evs[2]) && !/추천/.test(evs[3]) && evs.length === 4, evs);
+    ok('둘이면 안 고름', await r.locator('#qEv [data-v][aria-pressed=true]').count() === 0 && /내 일정이 2개/.test(await r.textContent('#qEv')));
+    await r.waitForTimeout(2600); if (SH) await r.screenshot({ path: SH + '/13_추천.png' });
+    // 사진 세 장: 파일 순서 a b c, 찍은 날짜는 거꾸로
+    const pics = await r.evaluate(() => ['#c33', '#3a3', '#33c'].map((k, i) => { const c = document.createElement('canvas'); c.width = 600; c.height = 1000; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 1000); x.fillStyle = k; x.font = '700 90px sans-serif'; x.fillText('가상 영수증 ' + (i + 1), 40, 140); x.fillText((i + 1) + '2,000원', 40, 300); return c.toDataURL('image/jpeg').split(',')[1] }));
+    await r.click('#mPhoto'); await r.setInputFiles('#camMany', pics.map((p, i) => ({ name: i + '.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(p, 'base64') }))); await r.waitForFunction(() => document.querySelectorAll('#shots img').length === 3); await r.waitForTimeout(300); if (SH) await r.screenshot({ path: SH + '/14_사진넣음.png' });
+    await r.evaluate(() => { const a = JSON.parse(localStorage['beopka.rows']), k = Object.values(a).sort((x, y) => x.createdAt - y.createdAt); k.forEach((x, i) => { x.time = ['21:00', '15:30', '08:00'][i]; x.memo = 'm' + i }); localStorage['beopka.rows'] = JSON.stringify(a) }); await r.reload();
+    const ids = await r.evaluate(() => Object.values(JSON.parse(localStorage['beopka.rows'])).sort((x, y) => x.createdAt - y.createdAt).map(x => x.id)), grid = () => r.evaluate(() => [...document.querySelectorAll('#grid [data-id]')].map(x => x.dataset.id));
+    await r.click('#mPhoto'); await r.click('#shotGo'); await r.waitForTimeout(300); ok('사진 넣은 순서', JSON.stringify(await grid()) === JSON.stringify(ids)); ok('입력 필요 3', (await r.textContent('#chk')) === '3' && await r.getAttribute('#flts [data-f=todo]', 'aria-pressed') === 'true');
+    // 두 번 연달아 눌러도 기록만 열리고, 열린 뒤 사진을 누르면 크게
+    for (const nth of [1, 0]) { await r.locator('#grid button').nth(nth).dblclick(); await r.waitForTimeout(600); ok('기록만 열림 ' + nth, await r.evaluate(() => document.getElementById('sheet').classList.contains('on') && !document.getElementById('big').classList.contains('on'))); if (nth) { ok('시각 가까운 내 일정 먼저', /다라공단/.test(await r.textContent('#cEv button[data-v] >> nth=0'))); if (SH) await r.screenshot({ path: SH + '/15_수정.png' }) }
+      await r.click('#sPh'); ok('사진 누르면 크게', await r.isVisible('#big')); await r.click('#big'); ok('다시 누르면 닫힘', !(await r.isVisible('#big')) && await r.isVisible('#sheet')); await r.waitForTimeout(500);
+      if (!nth) { await r.fill('#fAmt', '12000'); await r.click('#cCat [data-v="택시"]'); await r.click('#cEv button[data-v] >> nth=0'); ok('고른 뒤 추천 표시 없음', await r.locator('#cEv .tr').count() === 0); if (SH) await r.screenshot({ path: SH + '/16_다적음.png' }) } await r.click('#bDone'); await r.waitForTimeout(300) }
+    ok('적은 것은 빠짐', (await grid()).length === 2 && (await r.textContent('#okN')) === '1'); await r.click('#flts [data-f=ok]'); ok('완료만', JSON.stringify(await grid()) === JSON.stringify([ids[0]])); await r.click('#flts [data-f=all]'); ok('전체', JSON.stringify(await grid()) === JSON.stringify(ids)); await r.waitForTimeout(2600); if (SH) await r.screenshot({ path: SH + '/17_사진모음.png' });
+    await r.locator('#grid button').nth(0).click(); await r.waitForTimeout(600); ok('다 적은 것도 같은 모양', await r.isVisible('#sPh')); await r.click('#sPh'); ok('다 적은 것도 크게', await r.isVisible('#big')); await r.click('#big'); await r.click('#bX');
+    await r.click('#prev'); ok('다른 달 알림', /3건|2건/.test(await r.textContent('#oth')) && await r.isVisible('#oth')); await r.click('#oth'); await r.waitForTimeout(200); ok('누르면 그 달로', (await grid()).length === 2);
+    await r.click('[data-go=set]'); await r.click('#myNames button:text-is("이도령")'); await r.click('[data-go=write]'); await r.click('#mForm'); ok('이름 바꾸면 하나 자동', /이도령/.test(await r.textContent('#qEv [data-v][aria-pressed=true]').catch(() => '')));
+    await r.waitForTimeout(1); ok('이름 일부는 안 맞음', await r.evaluate(() => { const i = document.getElementById('myName'); i.value = '홍길'; i.oninput({ target: i }); return document.querySelectorAll('#qEv .tr').length }) === 0);
+    ok('오류 없음(나눠 보기)', !r.err.length, r.err); }
   await b.close(); console.log(bad ? '실패 ' + bad : '모두 통과'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });
