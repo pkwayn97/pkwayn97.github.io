@@ -1,0 +1,62 @@
+// 쓰는 법: node test.js (사이트가 http://localhost:8123/beopka/ 에 떠 있을 때). 가상 자료만 쓴다.
+const { chromium, devices } = require('playwright'), fs = require('fs'), os = require('os');
+const U = 'http://localhost:8123/beopka/', T = fs.mkdtempSync(os.tmpdir() + '/bk'), SH = process.argv[2];
+let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JSON.stringify(x)); if (!v) bad++; };
+(async () => {
+  const b = await chromium.launch(), opt = { ...devices['iPhone 13'], defaultBrowserType: undefined, acceptDownloads: true };
+  const mk = async () => {
+    const c = await b.newContext(opt), p = await c.newPage(); p.err = []; p.out = [];
+    p.on('pageerror', e => p.err.push(e.message)); p.on('console', m => m.type() === 'error' && p.err.push(m.text()));
+    p.on('request', r => { if (!/^(http:\/\/localhost:8123|blob:|data:)/.test(r.url())) p.out.push(r.url()) });
+    await p.goto(U); return [c, p];
+  };
+  const [c, p] = await mk(); const shot = n => SH && p.screenshot({ path: `${SH}/${n}.png` });
+  ok('홈 화면 안내', await p.isVisible('#inst')); await shot('1_처음');
+  await p.click('#instX'); await p.click('[data-go=set]');
+  await p.fill('#myName', '홍길동'); await p.click('#demoOn'); await p.waitForTimeout(100); await shot('4_설정');
+  await p.click('[data-go=write]');
+  ok('첫 화면은 둘 중 하나', await p.isVisible('#mPhoto') && !(await p.isVisible('#formBox')));
+  await p.click('#mForm');
+  ok('오늘 가상 일정 자동', /골든벨/.test(await p.textContent('#qEv [aria-pressed=true]')));
+  const order = await p.evaluate(() => ['qEv', 'qCat', 'qAmt', 'qPer'].map(i => document.getElementById(i).compareDocumentPosition(document.getElementById('qMore'))));
+  ok('순서', order.every(x => x & 4));
+  await p.click('#qCat [data-v="식대"]'); for (const k of ['1', '2', '00', '0']) await p.click(`#pad button:text-is("${k}")`);
+  await p.fill('#qNmIn', '김가상'); await p.press('#qNmIn', 'Enter'); await shot('2_일정보고적기');
+  const t0 = Date.now(); await p.click('#bSave'); ok('저장 알림', /저장했어요/.test(await p.textContent('#toastT')));
+  // 두 번째: 지난번처럼
+  await p.click('#qLike'); for (const k of ['9', '00', '0']) await p.click(`#pad button:text-is("${k}")`); await p.click('#bSave');
+  // 사진만 찍기
+  await p.click('#mPhoto');
+  const img = Buffer.from(await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1600; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 1600); x.fillStyle = '#111'; x.font = '60px sans-serif'; x.fillText('가상 영수증 12,000원', 60, 300); return c.toDataURL('image/jpeg').split(',')[1] }), 'base64');
+  await p.setInputFiles('#cam', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: img }); await p.waitForSelector('#shots img'); await p.waitForTimeout(300); await shot('3_사진으로');
+  ok('사진 기록 미작성', (await p.textContent('#pgTodo')) === '1');
+  await p.reload(); await p.waitForTimeout(300);
+  await p.click('[data-go=list]'); await p.waitForTimeout(400);
+  ok('다시 열어도 3건', (await p.textContent('#cnt')) === '3', await p.textContent('#cnt'));
+  ok('사진도 남음', await p.locator('#list img').count() === 1); await shot('5_기록');
+  const [x] = await Promise.all([p.waitForEvent('download'), p.click('#xlsx')]); await x.saveAs(T + '/a.xlsx'); ok('엑셀 이름', /_법인카드 기록\.xlsx$/.test(x.suggestedFilename()), x.suggestedFilename());
+  if (SH) await x.saveAs(SH + '/시험.xlsx');
+  await p.click('[data-go=set]');
+  const dl = p.waitForEvent('download'); await p.click('#bkOut'); await p.waitForTimeout(300); if (await p.getByText('눌러서 저장').count()) await p.click('#bkOut');
+  await (await dl).saveAs(T + '/b.txt'); ok('백업 기록됨', /모두 백업/.test(await p.textContent('#bkInfo')), await p.textContent('#bkInfo'));
+  // 신호 없이
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await c.setOffline(true); await p.reload(); await p.waitForTimeout(500);
+  ok('비행기 모드로 열림', await p.isVisible('#mForm'));
+  await p.click('[data-go=list]'); ok('비행기 모드 기록 보임', (await p.textContent('#cnt')) === '3');
+  const [x2] = await Promise.all([p.waitForEvent('download'), p.click('#xlsx')]); ok('비행기 모드 엑셀', !!x2);
+  // 지우면 사진도
+  await p.locator('#list .row:has(img)').click(); ok('사진 크게', await p.evaluate(() => document.getElementById('sheet').classList.contains('rv')));
+  await p.click('#bDel'); await p.click('#bDel'); await p.waitForTimeout(300);
+  ok('사진 저장소 비움', await p.evaluate(() => new Promise(r => { const q = indexedDB.open('beopka', 1); q.onsuccess = () => { const k = q.result.transaction('img').objectStore('img').getAllKeys(); k.onsuccess = () => r(k.result.length) } })) === 0);
+  ok('오류 없음', !p.err.length, p.err); ok('바깥 접속 없음', !p.out.length, p.out);
+  // 새 폰에서 복원
+  const [, q] = await mk(); await q.click('#instX'); await q.click('#mForm'); ok('일정 없으면 불러오기 버튼', await q.isVisible('[data-ics]')); await q.click('[data-ics]');
+  await q.setInputFiles('#bkIn', T + '/b.txt'); await q.waitForTimeout(500); ok('복원 3건', /3건을 불러왔/.test(await q.textContent('#toastT')), await q.textContent('#toastT'));
+  await q.setInputFiles('#bkIn', T + '/b.txt'); await q.waitForTimeout(400); ok('두 번 불러와도 그대로', /0건.*3건은 그대로/.test(await q.textContent('#toastT')));
+  await q.reload(); await q.click('[data-go=list]'); await q.waitForTimeout(400); ok('복원 뒤 사진', await q.locator('#list img').count() === 1); ok('이름 복원', await q.inputValue('#myName') === '홍길동');
+  fs.writeFileSync(T + '/c.ics', 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:1231 (가상) 사아시 청렴교육\nDTSTART;VALUE=DATE:20261231\nEND:VEVENT\nEND:VCALENDAR');
+  await q.click('[data-go=set]'); await q.setInputFiles('#icsIn', T + '/c.ics'); await q.waitForTimeout(200); ok('ics 불러오기', /1건/.test(await q.textContent('#icsInfo')), await q.textContent('#icsInfo'));
+  await q.setInputFiles('#bkIn', T + '/a.xlsx'); await q.waitForTimeout(200); ok('엉뚱한 파일 거절', /아니에요/.test(await q.textContent('#toastT')));
+  ok('오류 없음(새 폰)', !q.err.length, q.err);
+  await b.close(); console.log(bad ? '실패 ' + bad : '모두 통과'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1) });
