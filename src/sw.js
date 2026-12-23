@@ -7,7 +7,7 @@ self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('beopka-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/sched.txt')) return;   // 공용 일정은 늘 새로 받는다(받은 것은 페이지가 따로 보관)
   const key = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(C).then(c => c.match(key, { ignoreSearch: true })).then(r => r || caches.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));   // 글자 인식 파일은 스위치를 켤 때 따로 저장한 것(bkocr-1)을 쓴다
 });

@@ -10,7 +10,7 @@ function fromUrl(u){const m=/^data:(image\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.
   const s=atob(m[2]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:m[1]})}
 let bkFile=null;
 async function makeBackup(){
-  const at=Date.now(),parts=['{"app":"beopka","v":1,"set":'+JSON.stringify({name:myName,peopleList,people:peopleCnt,sched:sched.filter(x=>!x.demo)})+',"rows":'+JSON.stringify([...rows.values()])+',"img":{'];
+  const at=Date.now(),parts=['{"app":"beopka","v":1,"set":'+JSON.stringify({name:myName,peopleList,people:peopleCnt,sched:sched.filter(x=>!x.demo&&!x.pub)})+',"rows":'+JSON.stringify([...rows.values()])+',"img":{'];
   let n=0,miss=0;const seen=new Set();
   for(const r of rows.values()){const k=(r.imageId||'').startsWith('idb:')?r.imageId.slice(4):'';if(!k||seen.has(k))continue;seen.add(k);
     let b=null;try{b=await idb.get(k)}catch(e){}if(!b){miss++;continue}parts.push((n++?',':'')+JSON.stringify(k)+':'+JSON.stringify(await toUrl(b)))}
@@ -35,7 +35,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   for(const c of put)rows.set(c.id,c);
   const s=o.set||{};if(!myName&&typeof s.name==='string'){myName=s.name;$('myName').value=myName;lsSet('beopka.name',myName)}
   if(Array.isArray(s.peopleList)){peopleList=[...new Set([...peopleList,...s.peopleList.map(String)])];lsSet('beopka.peopleList',peopleList);$('peopleIn').value=peopleList.join(', ')}
-  if(!sched.some(x=>!x.demo)&&Array.isArray(s.sched)){const g=s.sched.filter(x=>x&&typeof x.n==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.s||'')&&/^\d{4}-\d\d-\d\d$/.test(x.e||''));if(g.length){sched=[...sched,...g];lsSet('beopka.sched',sched)}}
+  if(!sched.some(x=>!x.demo&&!x.pub)&&Array.isArray(s.sched)){const g=s.sched.filter(x=>x&&typeof x.n==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.s||'')&&/^\d{4}-\d\d-\d\d$/.test(x.e||''));if(g.length){sched=withPub([...sched,...g]);lsSet('beopka.sched',sched)}}
   icsInfo();drawWho();resetDraft();drawQ();render();bkInfo();photoUse();
   toast('기록 '+add+'건을 불러왔어요'+(same?' (이미 있는 '+same+'건은 그대로)':'')+(bad?' (읽지 못한 줄 '+bad+'건)':''))};
 function drawDemo(){const on=sched.some(x=>x.demo);$('demoOn').setAttribute('aria-pressed',String(on));$('demoOn').textContent=on?'켜짐':'꺼짐'}
@@ -64,3 +64,6 @@ if('serviceWorker' in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
 }else $('updChk').hidden=true;
 (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>loadX().catch(()=>{}));   // 엑셀 받기를 눌렀을 때 공유 창이 바로 뜨게 미리 읽어 둠
 $('cPay').onclick=e=>{const b=e.target.closest('button');if(!b)return;edit('pay',b.dataset.v);syncSheet()};
+// 공용 일정: 같은 폴더의 sched.txt 를 열 때와 돌아올 때 확인한다
+pubLoad=async()=>{if(!navigator.onLine)return null;const r=await fetch('sched.txt',{cache:'no-cache'}),o=r.ok?JSON.parse(await r.text()):null;return o&&o.v===1&&typeof o.d==='string'?o:null};
+pubSync();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)pubSync()});

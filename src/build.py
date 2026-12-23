@@ -72,15 +72,14 @@ rep("const gone=rows.get(id);remove(id);dropPhoto(gone);if(stmt)runRc();toast(go
 
 # 사진 글자 읽기: AI 대신 폰 안 글자 인식(ocr.js)
 rep("if(!sample||!aiOn||!blob)return;", "if(!ocrOn||!blob)return;")
-rep("if(sample&&aiOn){busy(true)", "if(ocrOn){busy(true)")
+rep("const canRead=()=>!!(sample&&aiOn),askSrc=b=>b,", "const canRead=()=>ocrOn,askSrc=b=>ocrSrc.get(b)||b,")
 i = s.index("const askReceipt="); s = s[:i] + "const askReceipt=blob=>ocrRead(blob);" + s[s.index("\n", i):]
-s, n = re.subn(r'<!--클로드만-->.*?<!--클로드만 끝-->\n?', '', s, flags=re.S); assert n == 2
-i = s.index("/*클로드 페이지만*/"); j = s.index("/*클로드 페이지만 끝*/"); s = s[:i] + "const aiFail=()=>{},drawAi=()=>{};" + s[j + len("/*클로드 페이지만 끝*/"):]
+s, n = re.subn(r'<!--클로드만-->.*?<!--클로드만 끝-->\n?', '', s, flags=re.S); assert n == 3
+s, n = re.subn(r'/\*관리\*/.*?/\*관리 끝\*/\n', '', s, flags=re.S); assert n == 1
+i = s.index("/*클로드 페이지만*/"); j = s.index("/*클로드 페이지만 끝*/"); s = s[:i] + "const aiFail=()=>{},drawAi=()=>{},rdSoon=()=>false,aiOff=()=>!ocrOn;" + s[j + len("/*클로드 페이지만 끝*/"):]
 i = s.index("const RC_PROMPT="); s = s[:i] + s[s.index("\n", i) + 1:]
-rep("stop=e&&e.code==='rate_limited'?'AI 사용량이 많아 ':'AI로 읽지 못해 ';", "stop='글자를 읽지 못해 ';")
 rep("e&&e.code==='rate_limited'?'지금은 AI 사용량이 많아요. 금액은 직접 눌러 주세요':'사진을 AI로 읽지 못했어요. 금액은 직접 눌러 주세요'", "'사진 글자를 읽지 못했어요. 금액은 직접 눌러 주세요'")
-rep("      if(got.length){const p=sameMer(", "      if(o.amount&&r.amount===o.amount)r.chk=true;\n      if(got.length){const p=sameMer(")
-rep("const got=applyReceipt(await askReceipt(blob),r);read++;", "const o=await askReceipt(blob),got=applyReceipt(o,r);read++;")
+rep("/*chk*/", "if(!had&&o.amount&&r.amount===o.amount)r.chk=true;")
 rep("    const got=applyReceipt(o);if(hintMer())", "    const had=!!d.amount,got=applyReceipt(o);d.ocr=!had&&!!d.amount;if(hintMer())")
 rep("'<i>일정 없음</i>'}`:''}", "'<i>일정 없음</i>'}${d.ocr&&d.photo&&n>0?' · <b>사진에서 읽음, 확인해 주세요</b>':''}`:''}")
 
