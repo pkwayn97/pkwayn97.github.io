@@ -32,7 +32,8 @@ async function ocrRead(blob){clearTimeout(ocrT);const w=await ocrWorker(),f=ocrS
     out.push(ocrParse(L,today()))}}
   finally{clearTimeout(ocrT);ocrT=setTimeout(()=>{const p=ocrW;ocrW=null;if(p)p.then(x=>x.terminate()).catch(()=>{})},60000)}
   return ocrBoth(out[0],out[1])}
-function drawOcr(){$('ocrOn').setAttribute('aria-pressed',String(ocrOn));$('ocrOn').textContent=ocrOn?'켜짐':'꺼짐'}
+function drawOcr(){$('ocrOn').setAttribute('aria-pressed',String(ocrOn));$('ocrOn').textContent=ocrOn?'켜짐':'꺼짐';
+  const el=$('aiNote');el.hidden=ocrOn||!ocrCan();el.innerHTML='<span>사진에서 금액을 자동으로 찾아 채울 수 있어요. (시험 중, 처음 한 번 약 5MB)</span><button type="button">켜기</button>';el.querySelector('button').onclick=e=>{e.target.disabled=true;e.target.textContent='받는 중…';$('ocrOn').onclick()}}
 $('ocrOn').onclick=async()=>{const b=$('ocrOn');if(ocrOn){ocrOn=false;lsSet('beopka.ocr',false);drawOcr();toast('사진은 증빙으로만 저장해요');return}
   if(!ocrCan()){toast('이 폰의 브라우저에서는 쓸 수 없어요. 폰을 업데이트한 뒤 다시 해 주세요');return}
   b.disabled=true;b.textContent='받는 중…';busy(true);

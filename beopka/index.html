@@ -146,6 +146,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="modes" id="modes"><button type="button" id="mPhoto" aria-pressed="false"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>사진으로</b><small>영수증만 찍어 두고 나중에 적기</small></button><button type="button" id="mForm" aria-pressed="false"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><b>일정 보고 적기</b><small>지금 바로 적고 저장</small></button></div>
 <div id="photoBox">
 <label class="shot" id="lCam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b id="camT">영수증 찍기</b><input type="file" id="cam" accept="image/*" capture="environment"></label>
+<div id="aiNote" hidden></div>
 <p class="hint" id="shotInfo" style="text-align:center;font-size:15px"></p>
 <div id="shots"></div>
 <div class="btns"><button type="button" id="shotNow" style="display:none;flex-basis:100%">방금 넣은 사진 바로 적기</button><label class="alt">앨범에서 고르기<input type="file" id="camMany" accept="image/*" multiple></label><button type="button" class="alt" id="shotGo" style="display:none">찍어 둔 사진 적기</button></div>
@@ -248,7 +249,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 </section>
 <section data-pg="set">
 <h2>설정</h2>
-<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 판 12/23-6</b><button type="button" id="updChk">업데이트 확인</button></div>
+<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 판 12/23-7</b><button type="button" id="updChk">업데이트 확인</button></div>
 <div class="lab">내 이름 (내 일정 추천과 혼자 먹은 식대·음료 품명에 써요)</div>
 <input class="in" id="myName" placeholder="이름"><div class="chips" id="myNames"></div>
 <div class="lab">자주 쓰는 성함 (쉼표로 구분, 이 순서대로 먼저 보여요. 이비서 법인카드 메뉴 2번에서 만든 줄을 붙여 넣어도 돼요)</div>
@@ -312,6 +313,8 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sw button{flex:none;min-width:92px;min-height:46px;border-radius:23px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
 .sw button[aria-pressed=true]{background:#1f9d63;border-color:#1f9d63;color:#fff}
+#aiNote{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45;word-break:keep-all}#aiNote[hidden]{display:none}#aiNote span{flex:1}
+#aiNote a,#aiNote button{flex:none;display:grid;place-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--blue);border-radius:12px;background:none;color:var(--blue);font-weight:700;font-size:15px;text-decoration:none}
 #who{background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:12px 14px;margin:8px 0}#who p{margin:2px 0 10px;font-size:15px;color:var(--mut)}#who .same{border:0;color:var(--mut);text-align:center;font-weight:500}#who .chips button{background:var(--bg)}#myNames{margin-top:8px}#cReg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #phv{position:fixed;inset:0;z-index:20;background:#000;display:none;flex-direction:column}
 #phv.on{display:flex}
@@ -568,15 +571,19 @@ function toast(t,undo){$('toastT').textContent=t;$('toastB').style.display=undo?
 /* ---------- storage ---------- */
 const LS='beopka.rows';
 const lsAll=()=>lsGet(LS,{});
+let acctNo=false;const ACCT_NO='계정에 저장할 수 없어 기록을 이 기기에만 저장하고 있어요. 다른 기기에서는 안 보여요.';
 function persist(r,nowFlag){
   rows.set(r.id,r);clearTimeout(saveT[r.id]);
   const go=()=>{delete saveT[r.id];
-    if(col){try{db.doc(col+'/'+r.id).set({...r}).catch(()=>toast('저장 실패 - 잠시 뒤 다시 시도해 주세요'))}catch(e){toast('저장 실패')}}
+    if(col){   // 기기에 먼저 적어 두고, 계정에 저장된 것이 확인되면 지운다(남의 링크로 연 사람은 계정 저장이 거절될 수 있음)
+      const v={...r},j=JSON.stringify(v),a=lsAll();a[r.id]=v;lsSet(LS,a);
+      const no=()=>{if(acctNo)return;acctNo=true;$('store').textContent=ACCT_NO;toast('계정에 저장하지 못해 이 기기에 저장했어요')};
+      try{db.doc(col+'/'+r.id).set(v).then(()=>{const b=lsAll();if(b[r.id]&&JSON.stringify(b[r.id])===j){delete b[r.id];lsSet(LS,b)}},no)}catch(e){no()}}
     else{const a=lsAll();a[r.id]=r;if(!lsSet(LS,a))toast('폰 저장 공간이 부족해 저장하지 못했어요. 설정에서 백업해 주세요')}};
   if(nowFlag)go();else saveT[r.id]=setTimeout(go,500);
 }
 function remove(id){rows.delete(id);clearTimeout(saveT[id]);delete saveT[id];
-  if(col){try{db.doc(col+'/'+id).delete().catch(()=>{})}catch(e){}}else{const a=lsAll();delete a[id];lsSet(LS,a)}
+  if(col){try{db.doc(col+'/'+id).delete().catch(()=>{})}catch(e){}}{const a=lsAll();if(a[id]){delete a[id];lsSet(LS,a)}}
   render()}
 const idb={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{const q=indexedDB.open('beopka',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))},
   async put(k,b){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('img','readwrite');t.objectStore('img').put(b,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})},
@@ -621,7 +628,7 @@ async function shrink(file){
 }
 async function attach(r,blob){
   thumbs.set(r.id,URL.createObjectURL(blob));
-  try{if(assets){const a=await assets.upload(blob);r.imageId=a.id}else{await idb.put(r.id,blob);r.imageId='idb:'+r.id}
+  try{if(assets){let a=null;try{a=await assets.upload(blob)}catch(e){await idb.put(r.id,blob);r.imageId='idb:'+r.id;toast(e&&e.code==='quota_or_state'?'계정 사진 공간이 가득 차 이 기기에 저장했어요':'사진을 이 기기에 저장했어요')}if(a)r.imageId=a.id}else{await idb.put(r.id,blob);r.imageId='idb:'+r.id}
     if(rows.has(r.id))persist(r,true);photoUse()}catch(e){toast(e&&e.code==='quota_or_state'?'사진 저장 공간이 가득 찼어요. 기록은 저장됐어요':'사진 저장에 실패했어요. 기록은 저장됐어요');photoUse()}
 }
 
@@ -648,7 +655,7 @@ function drawEv(k){const c=EV[k],r=c.rec();if(!r)return;const pay=r.date||today(
     mineL=myDay(day).sort((a,b)=>far(a)-far(b)),exact=[...mineL,...new Set(onDay(day).map(x=>x.n).filter(x=>!mineL.includes(x)))],tip=cur?[]:mineL,near=schedFor(day).filter(x=>!exact.includes(x)),top=[...exact];if(cur&&!top.includes(cur))top.unshift(cur);
   const rest=[...near,...events(day)].filter((x,i,a)=>!top.includes(x)&&a.indexOf(x)===i),show=c.all?[...top,...rest]:top;
   $(c.btn).textContent=md(day)+'('+dow(day)+') · 달력에서 고르기';$(c.btn).style.display=sched.length?'':'none';$(c.btn).setAttribute('aria-expanded',String(!!c.open));
-  const say=!sched.length?(cur?'':'아직 불러온 일정이 없어요.'):!exact.length?md(day)+'에는 일정이 없어요. 달력에서 다른 날을 눌러 보세요.':cur?(k==='q'&&cur===dayOne(day)?(isMine(cur)?'내 일정이라':'하나뿐이라')+' 골라 뒀어요. 아니면 눌러서 빼세요.':''):mineL.length>1?'내 일정이 '+mineL.length+'개예요. 하나 골라 주세요.':exact.length>1?'이 날 일정이 '+exact.length+'개예요. 하나 골라 주세요.':'';
+  const say=!sched.length?(cur?'':'일정은 사람마다 따로 넣어요. 일정 파일(.ics)을 한 번만 넣어 주세요. U+웍스 캘린더나 이비서의 그룹웨어 일정에서 받을 수 있어요.'):!exact.length?md(day)+'에는 일정이 없어요. 달력에서 다른 날을 눌러 보세요.':cur?(k==='q'&&cur===dayOne(day)?(isMine(cur)?'내 일정이라':'하나뿐이라')+' 골라 뒀어요. 아니면 눌러서 빼세요.':''):mineL.length>1?'내 일정이 '+mineL.length+'개예요. 하나 골라 주세요.':exact.length>1?'이 날 일정이 '+exact.length+'개예요. 하나 골라 주세요.':'';
   $(c.el).innerHTML=(say?`<div class="none">${say}</div>`:'')+show.map(x=>evBtn(x,cur,null,day===pay&&tip.includes(x))).join('')
     +(sched.length?'':'<button type="button" class="go" data-ics="1" aria-pressed="false">일정 파일 불러오기</button>')
     +(rest.length&&!c.all?`<button type="button" class="more" data-more="1" aria-pressed="false">앞뒤 날짜·최근 일정 ${rest.length}개 보기</button>`:'')
@@ -774,7 +781,7 @@ async function addMany(files,stay){
       if(got.length){const p=sameMer(r.merchant,r.id);if(p&&!r.cat){r.cat=p.cat;if(!r.memo&&p.memo)r.memo=p.memo}
         if(!r.event){const n=dayOne(r.date);if(n){r.event=n;r.region=guessReg(n)}}
         r.status=(r.amount&&r.cat&&r.date)?'ok':'review';if(rows.has(r.id)){persist(r,true);if(openId===r.id)syncSheet()}}
-    }catch(e){if(e&&e.code==='not_granted')setAi(false);stop='글자를 읽지 못해 ';break}}}finally{busy(false)}}
+    }catch(e){aiFail(e);stop='글자를 읽지 못해 ';break}}}finally{busy(false)}}
   if(stay){render();drawShots();if(stop)toast(stop+'사진만 저장했어요');return}
   const last=made[made.length-1][0];const t=new Date(last.date+'T00:00');ym=[t.getFullYear(),t.getMonth()+1];
   flt=[...rows.values()].some(r=>inMonth(r)&&lackOf(r))?'todo':'all';dayF='';setView('photo');
@@ -789,10 +796,11 @@ async function readReceipt(blob){
     const had=!!d.amount,got=applyReceipt(o);d.ocr=!had&&!!d.amount;if(hintMer())got.push((merCat(d.merchant)===d.cat?'항목 ':'지난번처럼 ')+(CLAB[d.cat]||d.cat));drawQ();
     toast(got.length?'사진에서 '+got.join(' · ')+'을 읽었어요. 확인 후 저장하세요':d.amount?'사진을 붙였어요':'사진에서 금액을 읽지 못했어요. 직접 눌러 주세요');
   }catch(e){if(aiBusy!==mine)return;
-    if(e&&e.code==='not_granted')setAi(false);
+    aiFail(e);
     toast('사진 글자를 읽지 못했어요. 금액은 직접 눌러 주세요')}finally{busy(false)}
 }
-function setAi(v){aiOn=!!v;lsSet('beopka.ai2',aiOn);$('aiOn').setAttribute('aria-pressed',String(aiOn));$('aiOn').textContent=aiOn?'켜짐':'꺼짐'}
+function setAi(v){aiOn=!!v;lsSet('beopka.ai2',aiOn);$('aiOn').setAttribute('aria-pressed',String(aiOn));$('aiOn').textContent=aiOn?'켜짐':'꺼짐';drawAi()}
+const aiFail=()=>{},drawAi=()=>{};
 setAi(aiOn);$('aiOn').onclick=()=>{setAi(!aiOn);toast(aiOn?'영수증 사진을 AI로 읽어요':'영수증 사진은 증빙으로만 저장해요')};
 $('bSave').onclick=()=>{
   const ev=($('qEvIn').value.trim())||d.event;const n=+d.amount||0;
@@ -1062,7 +1070,8 @@ async function ocrRead(blob){clearTimeout(ocrT);const w=await ocrWorker(),f=ocrS
     out.push(ocrParse(L,today()))}}
   finally{clearTimeout(ocrT);ocrT=setTimeout(()=>{const p=ocrW;ocrW=null;if(p)p.then(x=>x.terminate()).catch(()=>{})},60000)}
   return ocrBoth(out[0],out[1])}
-function drawOcr(){$('ocrOn').setAttribute('aria-pressed',String(ocrOn));$('ocrOn').textContent=ocrOn?'켜짐':'꺼짐'}
+function drawOcr(){$('ocrOn').setAttribute('aria-pressed',String(ocrOn));$('ocrOn').textContent=ocrOn?'켜짐':'꺼짐';
+  const el=$('aiNote');el.hidden=ocrOn||!ocrCan();el.innerHTML='<span>사진에서 금액을 자동으로 찾아 채울 수 있어요. (시험 중, 처음 한 번 약 5MB)</span><button type="button">켜기</button>';el.querySelector('button').onclick=e=>{e.target.disabled=true;e.target.textContent='받는 중…';$('ocrOn').onclick()}}
 $('ocrOn').onclick=async()=>{const b=$('ocrOn');if(ocrOn){ocrOn=false;lsSet('beopka.ocr',false);drawOcr();toast('사진은 증빙으로만 저장해요');return}
   if(!ocrCan()){toast('이 폰의 브라우저에서는 쓸 수 없어요. 폰을 업데이트한 뒤 다시 해 주세요');return}
   b.disabled=true;b.textContent='받는 중…';busy(true);

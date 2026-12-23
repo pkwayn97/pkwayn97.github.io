@@ -74,6 +74,8 @@ rep("const gone=rows.get(id);remove(id);dropPhoto(gone);if(stmt)runRc();toast(go
 rep("if(!sample||!aiOn||!blob)return;", "if(!ocrOn||!blob)return;")
 rep("if(sample&&aiOn){busy(true)", "if(ocrOn){busy(true)")
 i = s.index("const askReceipt="); s = s[:i] + "const askReceipt=blob=>ocrRead(blob);" + s[s.index("\n", i):]
+s, n = re.subn(r'<!--클로드만-->.*?<!--클로드만 끝-->\n?', '', s, flags=re.S); assert n == 2
+i = s.index("/*클로드 페이지만*/"); j = s.index("/*클로드 페이지만 끝*/"); s = s[:i] + "const aiFail=()=>{},drawAi=()=>{};" + s[j + len("/*클로드 페이지만 끝*/"):]
 i = s.index("const RC_PROMPT="); s = s[:i] + s[s.index("\n", i) + 1:]
 rep("stop=e&&e.code==='rate_limited'?'AI 사용량이 많아 ':'AI로 읽지 못해 ';", "stop='글자를 읽지 못해 ';")
 rep("e&&e.code==='rate_limited'?'지금은 AI 사용량이 많아요. 금액은 직접 눌러 주세요':'사진을 AI로 읽지 못했어요. 금액은 직접 눌러 주세요'", "'사진 글자를 읽지 못했어요. 금액은 직접 눌러 주세요'")

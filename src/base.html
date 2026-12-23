@@ -136,6 +136,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="modes" id="modes"><button type="button" id="mPhoto" aria-pressed="false"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>사진으로</b><small>영수증만 찍어 두고 나중에 적기</small></button><button type="button" id="mForm" aria-pressed="false"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><b>일정 보고 적기</b><small>지금 바로 적고 저장</small></button></div>
 <div id="photoBox">
 <label class="shot" id="lCam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b id="camT">영수증 찍기</b><input type="file" id="cam" accept="image/*" capture="environment"></label>
+<div id="aiNote" hidden></div>
 <p class="hint" id="shotInfo" style="text-align:center;font-size:15px"></p>
 <div id="shots"></div>
 <div class="btns"><button type="button" id="shotNow" style="display:none;flex-basis:100%">방금 넣은 사진 바로 적기</button><label class="alt">앨범에서 고르기<input type="file" id="camMany" accept="image/*" multiple></label><button type="button" class="alt" id="shotGo" style="display:none">찍어 둔 사진 적기</button></div>
@@ -246,6 +247,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="btns" style="margin-top:0"><label class="alt">일정 파일(.ics) 불러오기<input type="file" id="icsIn" accept=".ics,text/calendar"></label></div>
 <p class="hint" id="icsInfo"></p>
 <div id="aiBox" style="display:none;margin:10px 0"><div class="sw"><b style="font-size:15px">영수증 사진을 AI로 읽기</b><button type="button" id="aiOn" role="switch" aria-pressed="false">꺼짐</button></div><p class="hint">켜면 사진을 붙일 때 사진이 Claude로 전송되어 금액·가맹점·날짜를 채워 줘요. 영수증에 보이는 내용(금액, 카드번호 일부 등)도 함께 전송돼요. 꺼 두면 사진은 증빙으로만 저장되고 AI로 가지 않아요.</p></div>
+<!--클로드만--><button type="button" id="hiAgain">처음 안내 다시 보기</button><!--클로드만 끝-->
 <p class="hint" id="store"></p>
 <p class="hint" id="photoUse" style="display:none"></p>
 </section>
@@ -283,6 +285,8 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sw button{flex:none;min-width:92px;min-height:46px;border-radius:23px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
 .sw button[aria-pressed=true]{background:#1f9d63;border-color:#1f9d63;color:#fff}
+#aiNote{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45;word-break:keep-all}#aiNote[hidden]{display:none}#aiNote span{flex:1}
+#aiNote a,#aiNote button{flex:none;display:grid;place-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--blue);border-radius:12px;background:none;color:var(--blue);font-weight:700;font-size:15px;text-decoration:none}
 #who{background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:12px 14px;margin:8px 0}#who p{margin:2px 0 10px;font-size:15px;color:var(--mut)}#who .same{border:0;color:var(--mut);text-align:center;font-weight:500}#who .chips button{background:var(--bg)}#myNames{margin-top:8px}#cReg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #phv{position:fixed;inset:0;z-index:20;background:#000;display:none;flex-direction:column}
 #phv.on{display:flex}
@@ -367,6 +371,21 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <textarea class="in" id="smsT" rows="5" placeholder="예: 하나카드 승인 12,000원 12/13 12:30 스타벅스"></textarea>
 <div class="acts"><button class="done" id="smsOk">닫기</button></div>
 </div>
+<!--클로드만-->
+<style>
+#hi{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);overflow:auto;display:flex}#hi[hidden]{display:none}
+#hi>div{margin:auto;width:100%;max-width:440px;padding:24px 20px calc(env(safe-area-inset-bottom) + 24px)}
+#hi h2{font-size:24px;margin:0 0 16px}#hi ul{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+#hi li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px;line-height:1.5;word-break:keep-all}#hi li b{display:block;font-size:17px;margin-bottom:2px}
+#hiGo{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--act-bg);color:var(--act-ink);font-size:18px;font-weight:700}
+#hiAgain{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:12px;min-height:44px;padding:0 14px;font-size:15px}
+</style>
+<div id="hi" role="dialog" aria-modal="true" aria-label="처음 안내" hidden><div><h2>법카 기록, 이렇게 써요</h2><ul>
+<li><b>영수증 사진을 넣어요</b><span id="hiAi"></span></li>
+<li><b>일정은 한 번만 넣어요</b>내 일정 파일(.ics)을 넣으면 그날 일정이 자동으로 골라져요. 사람마다 따로 넣어요.</li>
+<li><b>직접 적어도 돼요</b>로그인이나 AI 없이도 금액과 용도를 눌러 기록할 수 있어요.</li></ul>
+<button type="button" id="hiGo">시작하기</button></div></div>
+<!--클로드만 끝-->
 <div id="phv" role="dialog" aria-modal="true" aria-label="붙인 사진"><img id="phvImg" alt="붙인 영수증 사진"><div><button id="phvCh">다른 사진으로</button><button id="phvRm">사진 빼기</button><button class="x" id="phvX">닫기</button></div></div>
 <div class="big" id="big"><img id="bigImg" alt="영수증 크게 보기"></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">되돌리기</button></div>
@@ -537,15 +556,19 @@ function toast(t,undo){$('toastT').textContent=t;$('toastB').style.display=undo?
 /* ---------- storage ---------- */
 const LS='beopka.rows';
 const lsAll=()=>lsGet(LS,{});
+let acctNo=false;const ACCT_NO='계정에 저장할 수 없어 기록을 이 기기에만 저장하고 있어요. 다른 기기에서는 안 보여요.';
 function persist(r,nowFlag){
   rows.set(r.id,r);clearTimeout(saveT[r.id]);
   const go=()=>{delete saveT[r.id];
-    if(col){try{db.doc(col+'/'+r.id).set({...r}).catch(()=>toast('저장 실패 - 잠시 뒤 다시 시도해 주세요'))}catch(e){toast('저장 실패')}}
+    if(col){   // 기기에 먼저 적어 두고, 계정에 저장된 것이 확인되면 지운다(남의 링크로 연 사람은 계정 저장이 거절될 수 있음)
+      const v={...r},j=JSON.stringify(v),a=lsAll();a[r.id]=v;lsSet(LS,a);
+      const no=()=>{if(acctNo)return;acctNo=true;$('store').textContent=ACCT_NO;toast('계정에 저장하지 못해 이 기기에 저장했어요')};
+      try{db.doc(col+'/'+r.id).set(v).then(()=>{const b=lsAll();if(b[r.id]&&JSON.stringify(b[r.id])===j){delete b[r.id];lsSet(LS,b)}},no)}catch(e){no()}}
     else{const a=lsAll();a[r.id]=r;lsSet(LS,a)}};
   if(nowFlag)go();else saveT[r.id]=setTimeout(go,500);
 }
 function remove(id){rows.delete(id);clearTimeout(saveT[id]);delete saveT[id];
-  if(col){try{db.doc(col+'/'+id).delete().catch(()=>{})}catch(e){}}else{const a=lsAll();delete a[id];lsSet(LS,a)}
+  if(col){try{db.doc(col+'/'+id).delete().catch(()=>{})}catch(e){}}{const a=lsAll();if(a[id]){delete a[id];lsSet(LS,a)}}
   render()}
 const idb={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{const q=indexedDB.open('beopka',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))},
   async put(k,b){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('img','readwrite');t.objectStore('img').put(b,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})},
@@ -590,7 +613,7 @@ async function shrink(file){
 }
 async function attach(r,blob){
   thumbs.set(r.id,URL.createObjectURL(blob));
-  try{if(assets){const a=await assets.upload(blob);r.imageId=a.id}else{await idb.put(r.id,blob);r.imageId='idb:'+r.id}
+  try{if(assets){let a=null;try{a=await assets.upload(blob)}catch(e){await idb.put(r.id,blob);r.imageId='idb:'+r.id;toast(e&&e.code==='quota_or_state'?'계정 사진 공간이 가득 차 이 기기에 저장했어요':'사진을 이 기기에 저장했어요')}if(a)r.imageId=a.id}else{await idb.put(r.id,blob);r.imageId='idb:'+r.id}
     if(rows.has(r.id))persist(r,true);photoUse()}catch(e){toast(e&&e.code==='quota_or_state'?'사진 저장 공간이 가득 찼어요. 기록은 저장됐어요':'사진 저장에 실패했어요. 기록은 저장됐어요');photoUse()}
 }
 
@@ -617,7 +640,7 @@ function drawEv(k){const c=EV[k],r=c.rec();if(!r)return;const pay=r.date||today(
     mineL=myDay(day).sort((a,b)=>far(a)-far(b)),exact=[...mineL,...new Set(onDay(day).map(x=>x.n).filter(x=>!mineL.includes(x)))],tip=cur?[]:mineL,near=schedFor(day).filter(x=>!exact.includes(x)),top=[...exact];if(cur&&!top.includes(cur))top.unshift(cur);
   const rest=[...near,...events(day)].filter((x,i,a)=>!top.includes(x)&&a.indexOf(x)===i),show=c.all?[...top,...rest]:top;
   $(c.btn).textContent=md(day)+'('+dow(day)+') · 달력에서 고르기';$(c.btn).style.display=sched.length?'':'none';$(c.btn).setAttribute('aria-expanded',String(!!c.open));
-  const say=!sched.length?(cur?'':'아직 불러온 일정이 없어요.'):!exact.length?md(day)+'에는 일정이 없어요. 달력에서 다른 날을 눌러 보세요.':cur?(k==='q'&&cur===dayOne(day)?(isMine(cur)?'내 일정이라':'하나뿐이라')+' 골라 뒀어요. 아니면 눌러서 빼세요.':''):mineL.length>1?'내 일정이 '+mineL.length+'개예요. 하나 골라 주세요.':exact.length>1?'이 날 일정이 '+exact.length+'개예요. 하나 골라 주세요.':'';
+  const say=!sched.length?(cur?'':'일정은 사람마다 따로 넣어요. 일정 파일(.ics)을 한 번만 넣어 주세요. U+웍스 캘린더나 이비서의 그룹웨어 일정에서 받을 수 있어요.'):!exact.length?md(day)+'에는 일정이 없어요. 달력에서 다른 날을 눌러 보세요.':cur?(k==='q'&&cur===dayOne(day)?(isMine(cur)?'내 일정이라':'하나뿐이라')+' 골라 뒀어요. 아니면 눌러서 빼세요.':''):mineL.length>1?'내 일정이 '+mineL.length+'개예요. 하나 골라 주세요.':exact.length>1?'이 날 일정이 '+exact.length+'개예요. 하나 골라 주세요.':'';
   $(c.el).innerHTML=(say?`<div class="none">${say}</div>`:'')+show.map(x=>evBtn(x,cur,null,day===pay&&tip.includes(x))).join('')
     +(sched.length?'':'<button type="button" class="go" data-ics="1" aria-pressed="false">일정 파일 불러오기</button>')
     +(rest.length&&!c.all?`<button type="button" class="more" data-more="1" aria-pressed="false">앞뒤 날짜·최근 일정 ${rest.length}개 보기</button>`:'')
@@ -743,7 +766,7 @@ async function addMany(files,stay){
       if(got.length){const p=sameMer(r.merchant,r.id);if(p&&!r.cat){r.cat=p.cat;if(!r.memo&&p.memo)r.memo=p.memo}
         if(!r.event){const n=dayOne(r.date);if(n){r.event=n;r.region=guessReg(n)}}
         r.status=(r.amount&&r.cat&&r.date)?'ok':'review';if(rows.has(r.id)){persist(r,true);if(openId===r.id)syncSheet()}}
-    }catch(e){if(e&&e.code==='not_granted')setAi(false);stop=e&&e.code==='rate_limited'?'AI 사용량이 많아 ':'AI로 읽지 못해 ';break}}}finally{busy(false)}}
+    }catch(e){aiFail(e);stop=e&&e.code==='rate_limited'?'AI 사용량이 많아 ':'AI로 읽지 못해 ';break}}}finally{busy(false)}}
   if(stay){render();drawShots();if(stop)toast(stop+'사진만 저장했어요');return}
   const last=made[made.length-1][0];const t=new Date(last.date+'T00:00');ym=[t.getFullYear(),t.getMonth()+1];
   flt=[...rows.values()].some(r=>inMonth(r)&&lackOf(r))?'todo':'all';dayF='';setView('photo');
@@ -758,10 +781,28 @@ async function readReceipt(blob){
     const got=applyReceipt(o);if(hintMer())got.push((merCat(d.merchant)===d.cat?'항목 ':'지난번처럼 ')+(CLAB[d.cat]||d.cat));drawQ();
     toast(got.length?'사진에서 '+got.join(' · ')+'을 읽었어요. 확인 후 저장하세요':d.amount?'사진을 붙였어요':'사진에서 금액을 읽지 못했어요. 직접 눌러 주세요');
   }catch(e){if(aiBusy!==mine)return;
-    if(e&&e.code==='not_granted')setAi(false);
+    aiFail(e);
     toast(e&&e.code==='rate_limited'?'지금은 AI 사용량이 많아요. 금액은 직접 눌러 주세요':'사진을 AI로 읽지 못했어요. 금액은 직접 눌러 주세요')}finally{busy(false)}
 }
-function setAi(v){aiOn=!!v;lsSet('beopka.ai2',aiOn);$('aiOn').setAttribute('aria-pressed',String(aiOn));$('aiOn').textContent=aiOn?'켜짐':'꺼짐'}
+function setAi(v){aiOn=!!v;lsSet('beopka.ai2',aiOn);$('aiOn').setAttribute('aria-pressed',String(aiOn));$('aiOn').textContent=aiOn?'켜짐':'꺼짐';drawAi()}
+/*클로드 페이지만*/
+// 금액이 자동으로 안 채워지는 까닭. 페이지가 구분 못 하는 것(로그인 안 함·남의 링크·앱이 지원 안 함)은 단정하지 않는다.
+let aiSt='wait';
+function aiFail(e){const c=e&&e.code;if(c==='not_granted')aiSt='no';else if(c==='session_expired')aiSt='login';else if(['sampling_disabled','capability_disabled','capability_removed','not_declared','images_unavailable'].includes(c))aiSt='none';else return;sample=null;drawAi()}
+function drawHi(){$('hiAi').textContent=aiSt==='ok'?'AI가 금액·날짜·상호명을 읽어 채워 줘요. 처음 한 번 ‘허용’을 눌러 주세요. 사용량은 내 클로드 계정에서 써요.'
+  :aiSt==='wait'?'클로드에 연결되면 AI가 금액·날짜·상호명을 읽어 채워 줘요. 지금 연결을 확인하고 있어요…'
+  :'클로드에 연결되면 AI가 금액·날짜·상호명을 읽어 줘요. 지금 화면은 연결되지 않아 직접 적어야 해요. 다른 회사·개인 계정으로 받은 링크는 로그인해도 안 될 수 있어요.'}
+const showHi=()=>{drawHi();$('hi').hidden=false;$('hiGo').focus()};
+$('hiGo').onclick=()=>{lsSet('beopka.hi',1);$('hi').hidden=true};$('hiAgain').onclick=showHi;
+if(!lsGet('beopka.hi',0)&&!sched.length&&!myName&&!Object.keys(lsAll()).length)showHi();
+function drawAi(){drawHi();const el=$('aiNote');if(!window.claude)return;
+  const web='<a href="https://pkwayn97.github.io/beopka/" target="_blank" rel="noopener">웹 버전 열기</a>';
+  const t=aiSt==='none'?'<span>이 화면에서는 AI가 금액을 읽지 못해요. (로그인 전이거나 다른 분 링크일 때) 직접 적거나 웹 버전을 써 주세요.</span>'+web
+    :aiSt==='no'?'<span>AI 사용이 허용되지 않아 금액을 읽지 못했어요. 페이지를 다시 연 뒤 사진을 넣고 ‘허용’을 눌러 주세요. 그래도 안 되면 웹 버전을 써 주세요.</span>'+web
+    :aiSt==='login'?'<span>로그인이 풀려 금액을 읽지 못했어요. 클로드에 다시 로그인한 뒤 열어 주세요.</span>'
+    :aiSt==='ok'&&!aiOn?'<span>AI로 금액 읽기가 꺼져 있어요.</span><button type="button" id="aiGo">켜기</button>':'';
+  el.innerHTML=t;el.hidden=!t;if($('aiGo'))$('aiGo').onclick=()=>{setAi(true);toast('켰어요. 이제 사진을 넣으면 금액을 읽어요')}}
+/*클로드 페이지만 끝*/
 setAi(aiOn);$('aiOn').onclick=()=>{setAi(!aiOn);toast(aiOn?'영수증 사진을 AI로 읽어요':'영수증 사진은 증빙으로만 저장해요')};
 $('bSave').onclick=()=>{
   const ev=($('qEvIn').value.trim())||d.event;const n=+d.amount||0;
@@ -964,7 +1005,8 @@ $('store').textContent=window.claude?'저장소 연결 중…':'기록은 이 �
 (async()=>{
   const C=window.claude;if(!C)return;
   [downloads,assets]=await Promise.all([C.use('downloads'),C.use('assets')]);photoUse();
-  C.use('sample').then(async sp=>{if(!sp)return;let ok=false;try{ok=!!(await sp.limits()).images}catch(e){}if(ok){sample=sp;$('aiBox').style.display=''}}).catch(()=>{});
+  C.use('sample').then(async sp=>{let ok=false;if(sp)try{ok=!!(await sp.limits()).images}catch(e){}if(ok){sample=sp;aiSt='ok';$('aiBox').style.display=''}else aiSt='none';drawAi()}).catch(()=>{aiSt='none';drawAi()});
+  setTimeout(()=>{if(aiSt==='wait'){aiSt='none';drawAi()}},15000);
   const [dbx,user]=await Promise.all([C.use('db'),C.use('user')]);
   const id=dbx&&user?await user.id():null;
   if(!id){$('store').textContent='계정 저장소를 쓸 수 없어 이 기기에 저장하고 있어요.';return}
@@ -979,14 +1021,14 @@ $('store').textContent=window.claude?'저장소 연결 중…':'기록은 이 �
   const local=Object.values(lsAll());let first=true;
   const tm=setTimeout(()=>{$('store').textContent='저장소 응답이 늦어요. 새 기록은 그대로 저장돼요.'},10000);
   ref.onSnapshot(s=>{
-    const keep=[...rows.values()].filter(r=>saveT[r.id]||(first&&local.some(l=>l.id===r.id)));
+    const mineL=lsAll(),keep=[...rows.values()].filter(r=>saveT[r.id]||mineL[r.id]);
     const next=new Map();for(const doc of s.docs){next.set(doc.id,{...doc.data(),id:doc.id})}
     for(const r of keep)next.set(r.id,r);
     if(openId&&!next.has(openId)&&rows.has(openId))next.set(openId,rows.get(openId));
     rows=next;
     if(!s.metadata.fromCache){clearTimeout(tm);
-      if(first){first=false;for(const r of local)persist(r,true);try{localStorage.removeItem(LS)}catch(e){}}
-      $('store').textContent='기록은 로그인 계정에 저장돼요. 폰과 PC 어디서 열어도 같은 기록이 보여요.'}
+      if(first){first=false;for(const r of local)if(rows.has(r.id))persist(r,true)}
+      $('store').textContent=acctNo?ACCT_NO:'기록은 로그인 계정에 저장돼요. 폰과 PC 어디서 열어도 같은 기록이 보여요.'}
     drawQ();render();if(openId)syncSheet();
   },()=>{clearTimeout(tm);$('store').textContent='계정 저장소 연결이 끊겨 이 기기에 저장하고 있어요.';db=null;col=null});
 })();
