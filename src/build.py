@@ -32,8 +32,6 @@ rep('예: 하나카드 승인', '예: 카드 승인')
 rep('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'xlsx.full.min.js')
 
 # 저장 실패를 알림
-rep("const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};",
-    "const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};")
 rep("else{const a=lsAll();a[r.id]=r;lsSet(LS,a)}};",
     "else{const a=lsAll();a[r.id]=r;if(!lsSet(LS,a))toast('폰 저장 공간이 부족해 저장하지 못했어요. 설정에서 백업해 주세요')}};")
 rep("()=>remove(r.id));", "()=>{const g=rows.get(r.id);remove(r.id);dropPhoto(g)});")
@@ -54,7 +52,7 @@ rep("const itemOf=r=>r.itemEdited?(r.item||''):autoItem(r);",
     "const itemOf=r=>r.itemEdited?(r.item||''):autoItem(r)+(r.pay&&r.pay!==PAYS[0]?' ('+r.pay+')':'');")
 assert s.count("s+(+r.amount||0)") == 1 and s.count("o.s+=(+r.amount||0)") == 1 and s.count("x+(+r.amount||0)") == 1
 s = s.replace("s+(+r.amount||0)", "s+net(r)").replace("o.s+=(+r.amount||0)", "o.s+=net(r)").replace("x+(+r.amount||0)", "x+net(r)")
-rep("+' 없음</span>':'';", "+' 없음</span>':'')+(r.pay==='결제취소'?'<span class=\"badge g\">결제취소</span>':'');")
+rep("+'</span>':'';", "+'</span>':'')+(r.pay==='결제취소'?'<span class=\"badge g\">결제취소</span>':'');")
 rep("const b=lackOf(r)?", "const b=(lackOf(r)?")
 rep("mon.includes((r.date||'').slice(0,7)));", "mon.includes((r.date||'').slice(0,7))).sort((a,b)=>(a.pay==='결제취소')-(b.pay==='결제취소'));")
 rep("return {res,orphans:recs.filter(r=>!used.has(r.id))};", "return {res,orphans:recs.filter(r=>!used.has(r.id)&&r.pay!=='결제취소')};")
@@ -88,6 +86,12 @@ rep('<section data-pg="write">', '<div id="upd" hidden><span>새 화면이 있�
 # 설정
 rep('<div class="lab">일정 불러오기 (U+웍스', '<div class="lab" id="icsBox">일정 불러오기 (U+웍스')
 rep('<p class="hint" id="icsInfo"></p>', '<p class="hint" id="icsInfo"></p>\n' + (here / 'settings.html').read_text(encoding="utf-8"))
+rep('기록 옮기기 (웹 버전이나 다른 기기로)', '백업 (폰을 바꾸거나 앱을 지우면 기록이 사라져요. 가끔 백업해 두세요)')
+rep('>옮길 파일 만들기<', '>백업 파일 만들기<')
+rep('>옮긴 파일 불러오기<', '>백업·옮긴 파일 불러오기<')
+i = s.index('<p class="hint" id="bkInfo">'); s = s[:i] + '<p class="hint" id="bkIos" hidden>먼저 홈 화면에 추가한 아이콘으로 연 뒤 불러와 주세요. 여기서 불러오면 아이콘으로 열 때 안 보여요.</p><p class="hint" id="bkInfo"></p>' + s[s.index('</p>', i) + 4:]
+rep('옮길 기록이 아직', '백업할 기록이 아직')
+rep("let bkInfo=()=>{};", "")
 rep('<h2>설정</h2>', '<h2>설정</h2>\n<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 버전 __PAN__</b><button type="button" id="updChk">업데이트 확인</button></div>'.replace('__PAN__', (here / 'VERSION').read_text(encoding="utf-8").strip()))
 rep('<div class="modes" id="modes">', '<div id="inst" hidden><p id="instT"></p><button type="button" id="instX">그냥 써 볼게요</button></div>\n<div class="modes" id="modes">')
 rep("$('store').textContent=window.claude?'저장소 연결 중…':'기록은 이 휴대폰(브라우저)에 저장돼요. 브라우저 데이터를 지우면 사라지니 월말에 엑셀로 받아 두세요. 홈 화면에 추가해 두면 아이콘으로 바로 열 수 있어요.';",

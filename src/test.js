@@ -80,11 +80,11 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
   ok('취소는 합계에서 빠짐', (await p.textContent('#tot')) === '12,000', await p.textContent('#tot'));
   const [x3] = await Promise.all([p.waitForEvent('download'), p.click('#xlsx')]); await x3.saveAs((SH || T) + '/취소포함.xlsx');
   const sum = async () => p.evaluate(() => new Promise(r => { const q = indexedDB.open('beopka', 1); q.onsuccess = () => { const k = q.result.transaction('img').objectStore('img').getAllKeys(); k.onsuccess = () => r(k.result.length) } }));
-  await p.locator('#list .row:has(img)').click(); await p.click('#bDel'); await p.click('#bDel'); await p.waitForTimeout(300); ok('지우면 사진도', await sum() === 0);
+  await p.locator('#list .row:has(img)').click(); await p.click('#bDel'); await p.waitForTimeout(400); await p.click('#bDel'); await p.waitForTimeout(300); ok('지우면 사진도', await sum() === 0);
   await p.click('#toastB'); await p.waitForTimeout(400); ok('되돌리면 사진까지', await sum() === 1 && (await p.textContent('#cnt')) === '3' && await p.locator('#list img').count() === 1);
   // 지우면 사진도
   await p.locator('#list .row:has(img)').click(); ok('사진 크게', await p.isVisible('#sPh'));
-  await p.click('#bDel'); await p.click('#bDel'); await p.waitForTimeout(300);
+  await p.click('#bDel'); await p.waitForTimeout(400); await p.click('#bDel'); await p.waitForTimeout(300);
   ok('사진 저장소 비움', await p.evaluate(() => new Promise(r => { const q = indexedDB.open('beopka', 1); q.onsuccess = () => { const k = q.result.transaction('img').objectStore('img').getAllKeys(); k.onsuccess = () => r(k.result.length) } })) === 0);
   ok('오류 없음', !p.err.length, p.err); ok('바깥 접속 없음', !p.out.length, p.out);
   // 새 폰에서 복원
@@ -127,5 +127,19 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
       const f = [0, 1].map(i => ({ name: 'n' + i + '.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(pics[i], 'base64') })); await r.click('#mPhoto'); await r.setInputFiles('#camMany', f); await r.waitForFunction(() => document.querySelectorAll('#shots img').length === 2); await r.waitForTimeout(300);
       await r.click('#shotNow'); await r.waitForTimeout(800); ok('새로 넣은 2장만 이어짐', /1\/2/.test(await r.textContent('#shT')), await r.textContent('#shT')); await r.click('#bSkip'); await r.waitForTimeout(800); ok('둘째 장', /2\/2/.test(await r.textContent('#shT'))); await r.click('#bDone'); await r.waitForTimeout(300); ok('끝나면 앞서 남긴 건수만 알림', !(await r.isVisible('#sheet.on')) && /앞서 남긴 2건/.test(await r.textContent('#toastT')), await r.textContent('#toastT')); }
     ok('오류 없음(나눠 보기)', !r.err.length, r.err); }
+  { // 뒤늦게 적기, 다른 달 찾아가기, 삭제 (12/25 가상 사용자 시험에서 여러 명이 막힌 것)
+    const c = await b.newContext({ viewport: { width: 360, height: 660 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), u = await c.newPage(), er = []; u.on('pageerror', e => er.push(e.message));
+    const D = n => { const t = new Date(); t.setDate(t.getDate() + n); return t.toLocaleDateString('sv') }, all = () => u.evaluate(() => Object.values(JSON.parse(localStorage['beopka.rows'] || '{}')));
+    await c.addInitScript(([a, b2]) => { if (localStorage.s) return; localStorage.s = 1; localStorage['beopka.instX'] = 'true'; localStorage['beopka.sched'] = JSON.stringify([{ s: a, e: a, n: '가나시 청렴 골든벨' }, { s: b2, e: b2, n: '가나시 청렴 골든벨' }]); localStorage['beopka.rows'] = JSON.stringify({ old1: { id: 'old1', date: a, time: '12:10', amount: 9000, cat: '식대', persons: 1, names: [], event: '', createdAt: 1, imageId: '' } }) }, [D(-75), D(-2)]);
+    await u.goto('http://localhost:8123/beopka/'); await u.click('#mForm'); await u.click('#qEvCal'); if (D(-2).slice(0, 7) !== D(0).slice(0, 7)) await u.click('#qEvC [data-m="-1"]'); await u.click(`#qEvC [data-d="${D(-2)}"]`); await u.waitForTimeout(100);
+    const m = v => +v.slice(5, 7) + '/' + +v.slice(8); ok('같은 이름 일정은 고른 날짜로 보임', (await u.textContent('#qEv [data-v] .d')) === m(D(-2)), await u.textContent('#qEv'));
+    ok('결제한 날을 묻기만 함', await u.isVisible('#qEv [data-pay]')); if (SH) await u.screenshot({ path: SH + '/20_결제일묻기.png' }); await u.click('#qEv [data-pay]');
+    for (const k of ['5', '00', '0']) await u.click(`#pad button:text-is("${k}")`); if (await u.isVisible('#qCat [data-v="주차"]')) await u.click('#qCat [data-v="주차"]'); await u.click('#bSave'); await u.waitForTimeout(300);
+    let r = (await all()).find(x => x.id !== 'old1'); ok('지난 날짜, 시간은 비움, 일정 그대로', r && r.date === D(-2) && r.time === '' && r.event === '가나시 청렴 골든벨', r);
+    for (const k of ['7', '00', '0']) await u.click(`#pad button:text-is("${k}")`); await u.click('#bSave'); await u.waitForTimeout(300); r = (await all()).find(x => x.amount === 7000); ok('오늘 것은 지금 시각', r && r.date === D(0) && /^\d\d:\d\d$/.test(r.time), r);
+    await u.click('[data-go=list]'); await u.click(`#list [data-id="${r.id}"]`); await u.waitForTimeout(500); await u.fill('#fDate', D(-2)); await u.waitForTimeout(700); ok('나중에 날짜를 바꾸면 자동 시각은 비움', (await all()).find(x => x.id === r.id).time === '');
+    await u.click('#bDel'); await u.waitForTimeout(3000); ok('삭제는 기다려 줌', (await u.textContent('#bDel')) === '정말 지우기'); await u.click('#fMemo'); ok('다른 곳을 누르면 취소', (await u.textContent('#bDel')) === '삭제'); await u.click('#bX');
+    await u.click('#vPhoto'); await u.click('[data-go2=date]').catch(() => {}); ok('사진 없는 달에서 날짜로', await u.getAttribute('#vDate', 'aria-pressed') === 'true');
+    await u.click('#next'); await u.click('#next'); await u.click('[data-go2]'); ok('기록 있는 달로', await u.locator('#list .row').count() > 0); ok('오류 없음(뒤늦게 적기)', !er.length, er) }
   await b.close(); console.log(bad ? '실패 ' + bad : '모두 통과'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });

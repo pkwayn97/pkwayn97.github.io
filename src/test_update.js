@@ -14,6 +14,6 @@ const put = n => { fs.writeFileSync(dir + 'index.html', fs.readFileSync(src + '/
   ok('적는 중에는 띠만', await p.isVisible('#updGo') && /판2/.test(await h()) && (await p.textContent('#qAmt')) === '7원'); if (process.argv[3]) await p.screenshot({ path: process.argv[3] });
   await p.click('#updGo'); await p.waitForTimeout(900); ok('적던 것이 있으면 안 바뀜', (await p.textContent('#qAmt')) === '7원' && /먼저 저장/.test(await p.textContent('#toastT')));
   await p.click('#bSave'); await p.click('#updGo'); await p.waitForTimeout(1500); ok('저장 뒤 바뀜', /판3/.test(await h()), await h());
-  await p.click('[data-go=list]'); ok('기록 남음', (await p.textContent('#cnt')) === '1'); await p.click('[data-go=set]'); await p.click('#updChk'); await p.waitForTimeout(500); ok('확인 단추', /가장 새 판/.test(await p.textContent('#toastT')), await p.textContent('#toastT'));
+  await p.click('[data-go=list]'); ok('기록 남음', (await p.textContent('#cnt')) === '1'); await p.click('[data-go=set]'); await p.click('#updChk'); await p.waitForTimeout(500); ok('확인 단추', /가장 새 버전/.test(await p.textContent('#toastT')), await p.textContent('#toastT'));
   await b.close(); s.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });
