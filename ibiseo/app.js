@@ -210,11 +210,12 @@ async function join(text) {
   history.replaceState(null, '', location.pathname); toast('연결했어요. 자료를 받는 중이에요'); page = 'today'; await draw(); await IB.sync(); draw();
 }
 const pcInfo = () => (get('sched') || {}).pc || {};
+const pcOut = () => ['expired', 'none'].includes(pcInfo().login);      // 로그인이 풀렸거나 PC 에서 로그아웃함
 function pSet() {
   const s = IB.status, wait = waiting;
   return `${instBox()}<div class="box"><div class="row"><span><b>마지막으로 맞춘 때</b><small>${s.at ? hm(s.at) : lastAt ? hm(lastAt) : '아직'}${wait ? ` · 보낼 것 ${wait}개` : ''}</small></span></div>
 <div class="row"><span><b>PC</b><small>${pcAt ? `마지막으로 켜져 있던 때 ${md(ymd(new Date(pcAt * 1000)))} ${hm(pcAt * 1000)}` : '아직 만나지 못했어요'}</small></span></div>
-<div class="row"><span><b>그룹웨어 일정 로그인</b><small>${{ ok: '로그인돼 있어요', expired: 'PC 에서 다시 로그인해 주세요. 그때까지 전에 받은 일정을 보여 드려요' }[pcInfo().login] || 'PC 에서 일정을 아직 받지 못했어요'}</small></span></div>
+<div class="row"><span><b>그룹웨어 일정 로그인</b><small>${{ ok: '로그인돼 있어요', expired: 'PC 에서 다시 로그인해 주세요. 그때까지 전에 받은 일정을 보여 드려요' }[pcOut() ? 'expired' : pcInfo().login] || 'PC 에서 일정을 아직 받지 못했어요'}</small></span></div>
 <div class="row"><span><b>버전</b><small>${fresh ? '폰: 새 버전이 있어요. 위의 업데이트를 눌러 주세요' : '폰: 최신 버전이에요'}${pcInfo().newer ? '<br>PC: 새 버전이 있어요. PC 에서 업데이트해 주세요' : ''}</small></span></div></div>
 ${(s.blocked || []).length ? '<div class="note">카드번호나 주민번호처럼 보이는 숫자가 든 기록은 보내지 않고 이 폰에만 뒀어요.</div>' : ''}
 <button type="button" class="btn sub" id="bNow" data-net>지금 맞추기</button>
@@ -226,7 +227,7 @@ let waiting = 0, pcAt = 0, lastAt = 0;
 async function chip() {
   document.body.classList.toggle('off', !net());
   if (!linked) return; R = await IB.all(); waiting = await IB.dirty(); const s = IB.status, b = $('sync'); lastAt = await IB.kv('last') || 0; pcAt = await IB.kv('pc') || 0;
-  const off = s.state === 'offline' || !navigator.onLine; const out = pcInfo().login === 'expired'; b.classList.toggle('bad', out || off || s.state === 'fail' || !!(s.blocked || []).length);
+  const off = s.state === 'offline' || !navigator.onLine; const out = pcOut(); b.classList.toggle('bad', out || off || s.state === 'fail' || !!(s.blocked || []).length);
   const word = net() ? '연결 안 됨' : '인터넷 없음';
   b.textContent = off ? (waiting ? `${word} · ${waiting}개 대기` : word) : s.state === 'busy' && !lastAt ? '받는 중' : s.state === 'fail' ? '맞추지 못함' : waiting ? `보내는 중 ${waiting}` : out ? 'PC 로그인 필요' : lastAt ? `연결됨 ${hm(lastAt)}` : '설정';
 }
