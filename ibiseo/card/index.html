@@ -248,7 +248,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 </section>
 <section data-pg="set">
 <h2>설정</h2>
-<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 버전 12/25-1</b><button type="button" id="updChk">업데이트 확인</button></div>
+<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 버전 12/25-2</b><button type="button" id="updChk">업데이트 확인</button></div>
 <div class="lab">내 이름 (내 일정 추천과 혼자 먹은 식대·음료 품명에 써요)</div>
 <input class="in" id="myName" placeholder="이름"><div class="chips" id="myNames"></div>
 <div class="lab">자주 쓰는 성함 (쉼표로 구분, 이 순서대로 먼저 보여요. 이비서 법인카드 메뉴 2번에서 만든 줄을 붙여 넣어도 돼요)</div>
@@ -274,9 +274,6 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 #inst{background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:12px 14px;margin:8px 0}
 #inst p{margin:0 0 8px;font-size:15px;word-break:keep-all}
 #inst button{border:1.5px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:4px 12px;font-size:14px;color:var(--mut)}
-.toast button{color:var(--yellow)}
-:root[data-theme=dark] .toast button{color:#1E4E97}
-@media (prefers-color-scheme:dark){.toast button{color:#1E4E97}}
 </style>
 
 <div id="aiBox" style="display:none;margin:10px 0"><div class="sw"><b style="font-size:15px">영수증 사진을 AI로 읽기</b><button type="button" id="aiOn" role="switch" aria-pressed="false">꺼짐</button></div><p class="hint">켜면 사진을 붙일 때 사진이 Claude로 전송되어 금액·가맹점·날짜를 채워 줘요. 영수증에 보이는 내용(금액, 카드번호 일부 등)도 함께 전송돼요. 꺼 두면 사진은 증빙으로만 저장되고 AI로 가지 않아요.</p></div>
@@ -337,7 +334,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 .big.on{display:grid}.big img{max-width:100%;max-height:100%}
 .toast{position:fixed;left:14px;right:14px;width:fit-content;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 122px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:15px;z-index:30;display:none;max-width:532px;word-break:keep-all;align-items:center;gap:12px}
 .toast.on{display:flex}
-.toast button{border:0;background:none;color:var(--hot);font-weight:700;padding:4px}
+.toast button{border:0;background:none;color:light-dark(#FFC94D,#1E4E97);font-weight:700;padding:4px}
 </style>
 <style>
 /* 색은 역할로만 쓴다: 노랑 = 누를 것 하나, 남색+밝은 테두리 = 고른 것, 초록 = 끝난 것, 주황 = 덜 적은 것 (12/23 고른 1안) */
@@ -412,7 +409,10 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="acts"><button class="done" id="smsOk">닫기</button></div>
 </div>
 <div id="rqP" role="status" hidden></div>
-<style>#rqP{position:fixed;top:calc(env(safe-area-inset-top) + 13px);right:22px;z-index:20;background:#1F2A37;color:#fff;border:1.5px solid #FFC94D;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}#rqP[hidden]{display:none}</style>
+<style>#rqP{position:fixed;top:calc(env(safe-area-inset-top) + 13px);right:22px;z-index:20;background:#1F2A37;color:#fff;border:1.5px solid #FFC94D;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}#rqP[hidden]{display:none}
+.phb{white-space:nowrap}.nr{color:var(--todo);font-size:13px;font-weight:700;margin:4px 0 0}#sSt.nr{margin:0}
+.nmr{display:flex;gap:8px;margin-bottom:6px}.nmr .in{flex:1;min-width:0}.nmr button{flex:none;min-width:64px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
+</style>
 <div id="phv" role="dialog" aria-modal="true" aria-label="붙인 사진"><img id="phvImg" alt="붙인 영수증 사진"><div><button id="phvCh">다른 사진으로</button><button id="phvRm">사진 빼기</button><button class="x" id="phvX">닫기</button></div></div>
 <div class="big" id="big"><img id="bigImg" alt="영수증 크게 보기"></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">되돌리기</button></div>
@@ -614,6 +614,7 @@ function persist(r,nowFlag,keep){   // keep = 내용이 그대로라 고친 때(
     else{const a=lsAll();a[r.id]={...r,cells:ibCells(r,a[r.id])};if(!lsSet(LS,a))toast('폰 저장 공간이 부족해 저장하지 못했어요. 설정에서 백업해 주세요')}};
   if(nowFlag)go();else saveT[r.id]=setTimeout(go,500);
 }
+const flush=()=>{for(const id of Object.keys(saveT))if(rows.has(id))persist(rows.get(id),true,true)};   // 적자마자 앱을 내리거나 닫아도 마지막 글자까지 저장
 function remove(id){rows.delete(id);if(rq.some(q=>q.id===id))rqDrop(id);clearTimeout(saveT[id]);delete saveT[id];
   if(col){try{db.doc(col+'/'+id).delete().catch(()=>{})}catch(e){}}{const a=lsAll();if(a[id]){delete a[id];lsSet(LS,a)}}
   render()}
@@ -847,7 +848,7 @@ async function runQ(){
   }finally{rqRun=false;busy(false);drawRq();if(openId)syncSheet();render();drawShots()}
   if(!canRead()&&!rdSoon()&&aiOff())rqClear();
   if(stop)toast(stop);else if(read&&!rq.length&&!openId)toast('사진을 다 읽었어요. 하나씩 눌러 확인해 주세요')}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runQ()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runQ();else flush()});addEventListener('pagehide',()=>flush());
 async function readReceipt(blob){
   if(!ocrOn||!blob)return;
   const mine=aiBusy={};toast('영수증 사진을 읽는 중이에요…');busy(true);
@@ -1011,7 +1012,7 @@ for(const k in VB)$(VB[k]).onclick=()=>setView(k);
 const HEAD=['이용일자','이용시간','가맹점명','이용금액','품명','항목','세부용도','행사','인원','내부직원','권역','메모','증빙사진','서명','상태','행사일'];
 const ibCells=(r,was)=>{const o=(was||r).cells||[],c=recRow(r);if(o[12])c[12]=o[12];return c};      // 엑셀 줄. 다른 기기에서 찍은 사진 표시는 그대로
 {const a=lsAll();let n=0;setTimeout(()=>{for(const r of Object.values(a)){const c=ibCells(r);if(JSON.stringify(c)!==JSON.stringify(r.cells)){r.cells=c;n++}}if(n)lsSet(LS,a)})}      // 합쳐지거나 골라서 바뀐 기록의 엑셀 줄을 다시
-window.ibFlush=()=>{for(const id of Object.keys(saveT))if(rows.has(id))persist(rows.get(id),true)};addEventListener('pagehide',window.ibFlush);      // 막 적은 것을 바로 저장
+window.ibFlush=flush;      // 막 적은 것을 바로 저장
 const recRow=r=>[r.date||'',r.time||'',r.merchant||'',r.amount??'',itemOf(r),r.cat?grp(r):'',r.cat||'',r.event||'',isFood(r)?Math.max(r.persons||1,(r.names||[]).length):'',r.internal?'Y':'',regOf(r),r.memo||'',r.imageId?'Y':'',(r.names||[]).join(', '),r.pay||PAYS[0],evDay(r)];
 const evDay=r=>{const a=sched.filter(x=>x.n===r.event).sort((x,y)=>dayDiff(x.s,r.date||today())-dayDiff(y.s,r.date||today()))[0];return a?a.s:''};
 const loadX=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
