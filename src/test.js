@@ -138,6 +138,8 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'O' : 'X', n, v ? '' : JS
     let r = (await all()).find(x => x.id !== 'old1'); ok('지난 날짜, 시간은 비움, 일정 그대로', r && r.date === D(-2) && r.time === '' && r.event === '가나시 청렴 골든벨', r);
     for (const k of ['7', '00', '0']) await u.click(`#pad button:text-is("${k}")`); await u.click('#bSave'); await u.waitForTimeout(300); r = (await all()).find(x => x.amount === 7000); ok('오늘 것은 지금 시각', r && r.date === D(0) && /^\d\d:\d\d$/.test(r.time), r);
     await u.click('[data-go=list]'); await u.click(`#list [data-id="${r.id}"]`); await u.waitForTimeout(500); await u.fill('#fDate', D(-2)); await u.waitForTimeout(700); ok('나중에 날짜를 바꾸면 자동 시각은 비움', (await all()).find(x => x.id === r.id).time === '');
+    await u.fill('#fMemo', '마지막 글자'); await u.evaluate(() => dispatchEvent(new Event('pagehide'))); ok('적자마자 닫아도 저장', (await all()).find(x => x.id === r.id).memo === '마지막 글자');
+    ok('넣기 버튼 모양', await u.evaluate(() => getComputedStyle(document.getElementById('fNmGo')).borderRadius) === '12px');
     await u.click('#bDel'); await u.waitForTimeout(3000); ok('삭제는 기다려 줌', (await u.textContent('#bDel')) === '정말 지우기'); await u.click('#fMemo'); ok('다른 곳을 누르면 취소', (await u.textContent('#bDel')) === '삭제'); await u.click('#bX');
     await u.click('#vPhoto'); await u.click('[data-go2=date]').catch(() => {}); ok('사진 없는 달에서 날짜로', await u.getAttribute('#vDate', 'aria-pressed') === 'true');
     await u.click('#next'); await u.click('#next'); await u.click('[data-go2]'); ok('기록 있는 달로', await u.locator('#list .row').count() > 0); ok('오류 없음(뒤늦게 적기)', !er.length, er) }

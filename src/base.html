@@ -321,7 +321,7 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 .big.on{display:grid}.big img{max-width:100%;max-height:100%}
 .toast{position:fixed;left:14px;right:14px;width:fit-content;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 122px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:15px;z-index:30;display:none;max-width:532px;word-break:keep-all;align-items:center;gap:12px}
 .toast.on{display:flex}
-.toast button{border:0;background:none;color:var(--hot);font-weight:700;padding:4px}
+.toast button{border:0;background:none;color:light-dark(#FFC94D,#1E4E97);font-weight:700;padding:4px}
 </style>
 <style>
 /* 색은 역할로만 쓴다: 노랑 = 누를 것 하나, 남색+밝은 테두리 = 고른 것, 초록 = 끝난 것, 주황 = 덜 적은 것 (12/23 고른 1안) */
@@ -395,7 +395,10 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 <div class="acts"><button class="done" id="smsOk">닫기</button></div>
 </div>
 <div id="rqP" role="status" hidden></div>
-<style>#rqP{position:fixed;top:calc(env(safe-area-inset-top) + 13px);right:22px;z-index:20;background:#1F2A37;color:#fff;border:1.5px solid #FFC94D;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}#rqP[hidden]{display:none}</style>
+<style>#rqP{position:fixed;top:calc(env(safe-area-inset-top) + 13px);right:22px;z-index:20;background:#1F2A37;color:#fff;border:1.5px solid #FFC94D;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}#rqP[hidden]{display:none}
+.phb{white-space:nowrap}.nr{color:var(--todo);font-size:13px;font-weight:700;margin:4px 0 0}#sSt.nr{margin:0}
+.nmr{display:flex;gap:8px;margin-bottom:6px}.nmr .in{flex:1;min-width:0}.nmr button{flex:none;min-width:64px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
+</style>
 <!--클로드만-->
 <style>
 #hi{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);overflow:auto;display:flex}#hi[hidden]{display:none}
@@ -404,8 +407,6 @@ body[data-mode] .modes button small{display:none}body[data-mode] .modes button b
 #hi li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px;line-height:1.5;word-break:keep-all}#hi li b{display:block;font-size:17px;margin-bottom:2px}
 #hiGo{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--act-bg);color:var(--act-ink);font-size:18px;font-weight:700}
 #hiAgain{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:12px;min-height:44px;padding:0 14px;font-size:15px}
-.phb{white-space:nowrap}.nr{color:var(--todo);font-size:13px;font-weight:700;margin:4px 0 0}#sSt.nr{margin:0}
-.nmr{display:flex;gap:8px;margin-bottom:6px}.nmr .in{flex:1;min-width:0}.nmr button{flex:none;min-width:64px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
 </style>
 <div id="hi" role="dialog" aria-modal="true" aria-label="처음 안내" hidden><div><h2>법카 기록, 이렇게 써요</h2><ul>
 <li><b>영수증 사진을 넣어요</b><span id="hiAi"></span></li>
@@ -613,6 +614,7 @@ function persist(r,nowFlag,keep){   // keep = 내용이 그대로라 고친 때(
     else{const a=lsAll();a[r.id]=r;lsSet(LS,a)}};
   if(nowFlag)go();else saveT[r.id]=setTimeout(go,500);
 }
+const flush=()=>{for(const id of Object.keys(saveT))if(rows.has(id))persist(rows.get(id),true,true)};   // 적자마자 앱을 내리거나 닫아도 마지막 글자까지 저장
 function remove(id){rows.delete(id);if(rq.some(q=>q.id===id))rqDrop(id);clearTimeout(saveT[id]);delete saveT[id];
   if(col){try{db.doc(col+'/'+id).delete().catch(()=>{})}catch(e){}}{const a=lsAll();if(a[id]){delete a[id];lsSet(LS,a)}}
   render()}
@@ -847,7 +849,7 @@ async function runQ(){
   }finally{rqRun=false;busy(false);drawRq();if(openId)syncSheet();render();drawShots()}
   if(!canRead()&&!rdSoon()&&aiOff())rqClear();
   if(stop)toast(stop);else if(read&&!rq.length&&!openId)toast('사진을 다 읽었어요. 하나씩 눌러 확인해 주세요')}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runQ()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runQ();else flush()});addEventListener('pagehide',()=>flush());
 async function readReceipt(blob){
   if(!sample||!aiOn||!blob)return;
   const mine=aiBusy={};toast('영수증 사진을 읽는 중이에요…');busy(true);
