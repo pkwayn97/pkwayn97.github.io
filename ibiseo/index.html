@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>이비서</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1E4E97">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="이비서">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><img src="icon-192.png" alt="" width="34" height="34"><h1 id="title">오늘</h1><button type="button" id="upd" hidden>업데이트</button><button type="button" id="sync"></button></header>
+<main id="view"></main>
+<iframe id="card" title="법카 기록" hidden></iframe>
+<div id="act" hidden></div>
+<nav id="nav" hidden>
+<button type="button" data-p="today"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>오늘</button>
+<button type="button" data-p="cal"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM8 3v5M16 3v5M4 11h16"/></svg>일정</button>
+<button type="button" data-p="log"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></svg>업무일지</button>
+<button type="button" data-p="card"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18"/></svg>법카</button>
+<button type="button" data-p="site"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg>현장</button>
+</nav>
+<dialog id="vw" aria-labelledby="vwT"></dialog>
+<div id="toast" role="status"><span></span><button type="button"></button></div>
+<script src="github.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
