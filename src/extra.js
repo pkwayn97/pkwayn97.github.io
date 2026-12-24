@@ -60,7 +60,7 @@ if('serviceWorker' in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   $('updGo').onclick=()=>{if(!openId&&busy()){goPage('write');setMode('form');toast('적던 것을 먼저 저장해 주세요');return}turn()};
   $('updChk').onclick=async()=>{if(!$('upd').hidden){$('updGo').onclick();return}
     if(!reg||!navigator.onLine){toast('인터넷에 연결된 뒤 다시 눌러 주세요');return}
-    toast('확인하고 있어요…');try{await reg.update();if(reg.installing||reg.waiting)toast('새 화면을 받고 있어요. 곧 위에 알려 드려요');else if($('upd').hidden)toast('지금 판이 가장 새 판이에요')}catch(e){toast('확인하지 못했어요. 잠시 뒤 다시 눌러 주세요')}}
+    toast('확인하고 있어요…');try{await reg.update();if(reg.installing||reg.waiting)toast('새 화면을 받고 있어요. 곧 위에 알려 드려요');else if($('upd').hidden)toast('지금이 가장 새 버전이에요')}catch(e){toast('확인하지 못했어요. 잠시 뒤 다시 눌러 주세요')}}
 }else $('updChk').hidden=true;
 (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>loadX().catch(()=>{}));   // 엑셀 받기를 눌렀을 때 공유 창이 바로 뜨게 미리 읽어 둠
 $('cPay').onclick=e=>{const b=e.target.closest('button');if(!b)return;edit('pay',b.dataset.v);syncSheet()};

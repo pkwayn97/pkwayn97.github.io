@@ -79,9 +79,8 @@ s, n = re.subn(r'/\*관리\*/.*?/\*관리 끝\*/\n', '', s, flags=re.S); assert 
 i = s.index("/*클로드 페이지만*/"); j = s.index("/*클로드 페이지만 끝*/"); s = s[:i] + "const aiFail=()=>{},drawAi=()=>{},rdSoon=()=>false,aiOff=()=>!ocrOn;" + s[j + len("/*클로드 페이지만 끝*/"):]
 i = s.index("const RC_PROMPT="); s = s[:i] + s[s.index("\n", i) + 1:]
 rep("e&&e.code==='rate_limited'?'지금은 AI 사용량이 많아요. 금액은 직접 눌러 주세요':'사진을 AI로 읽지 못했어요. 금액은 직접 눌러 주세요'", "'사진 글자를 읽지 못했어요. 금액은 직접 눌러 주세요'")
-rep("/*chk*/", "if(!had&&o.amount&&r.amount===o.amount)r.chk=true;")
 rep("    const got=applyReceipt(o);if(hintMer())", "    const had=!!d.amount,got=applyReceipt(o);d.ocr=!had&&!!d.amount;if(hintMer())")
-rep("'<i>일정 없음</i>'}`:''}", "'<i>일정 없음</i>'}${d.ocr&&d.photo&&n>0?' · <b>사진에서 읽음, 확인해 주세요</b>':''}`:''}")
+rep("'<i>일정 없음</i>'}`:'';", "'<i>일정 없음</i>'}${d.ocr&&d.photo&&n>0?' · <b>사진에서 읽음, 확인해 주세요</b>':''}`:'';")
 
 # 새 판 알림 띠 (어느 페이지에서나 보임)
 rep('<section data-pg="write">', '<div id="upd" hidden><span>새 화면이 있어요</span><button type="button" id="updGo">지금 바꾸기</button></div>\n<section data-pg="write">')
@@ -89,7 +88,7 @@ rep('<section data-pg="write">', '<div id="upd" hidden><span>새 화면이 있�
 # 설정
 rep('<div class="lab">일정 불러오기 (U+웍스', '<div class="lab" id="icsBox">일정 불러오기 (U+웍스')
 rep('<p class="hint" id="icsInfo"></p>', '<p class="hint" id="icsInfo"></p>\n' + (here / 'settings.html').read_text(encoding="utf-8"))
-rep('<h2>설정</h2>', '<h2>설정</h2>\n<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 판 __PAN__</b><button type="button" id="updChk">업데이트 확인</button></div>'.replace('__PAN__', (here / 'VERSION').read_text(encoding="utf-8").strip()))
+rep('<h2>설정</h2>', '<h2>설정</h2>\n<div class="sw" style="margin:14px 0"><b style="font-size:15px">지금 버전 __PAN__</b><button type="button" id="updChk">업데이트 확인</button></div>'.replace('__PAN__', (here / 'VERSION').read_text(encoding="utf-8").strip()))
 rep('<div class="modes" id="modes">', '<div id="inst" hidden><p id="instT"></p><button type="button" id="instX">그냥 써 볼게요</button></div>\n<div class="modes" id="modes">')
 rep("$('store').textContent=window.claude?'저장소 연결 중…':'기록은 이 휴대폰(브라우저)에 저장돼요. 브라우저 데이터를 지우면 사라지니 월말에 엑셀로 받아 두세요. 홈 화면에 추가해 두면 아이콘으로 바로 열 수 있어요.';",
     "$('store').textContent='기록과 사진은 이 폰에만 저장돼요. 다른 기기나 서버로 보내지 않아요.';")
