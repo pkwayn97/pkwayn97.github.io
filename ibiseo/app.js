@@ -14,7 +14,7 @@ function toast(t, label, fn) { const b = $('toast'); b.firstElementChild.textCon
 const get = id => (R[id] || {}).local, isOn = (id, or) => { const r = get(id); return r ? !!r.on : !!or };
 const events = () => (get('sched') || { events: [] }).events;
 const net = () => navigator.onLine !== false;                       // 폰이 인터넷에 이어져 있나 (이어져 있어도 서버에 못 닿을 수 있음)
-let cardOn = false; const cardTo = u => { if (!u && !cardOn) return; cardOn = !!u; $('card').contentWindow.location.replace(u ? new URL(u, location.href).href : 'about:blank') };      // 주소만 갈아 끼워 뒤로 가기 기록에 안 쌓이게
+let cardOn = false, cardIn = false; const cardTo = u => { if (!u && !cardOn) return; cardOn = !!u; $('card').contentWindow.location.replace(u ? new URL(u, location.href).href : 'about:blank') };      // 주소만 갈아 끼워 뒤로 가기 기록에 안 쌓이게
 const act = html => { $('act').hidden = !html; $('act').innerHTML = html ? `<div>${html}</div>` : ''; document.body.classList.toggle('act', !!html) };
 
 /* ---------- 그리기 ---------- */
@@ -23,13 +23,13 @@ async function draw() {
   linked = !!await IB.kv('link'); R = await IB.all(); today = ymd(new Date());
   $('nav').hidden = !linked; $('sync').hidden = !linked;
   if (!linked) { $('title').textContent = '이비서'; act(''); $('card').hidden = true; V.hidden = false; V.innerHTML = start(); return }
-  for (const b of $('nav').children) b.toggleAttribute('aria-current', b.dataset.p === page);
-  $('title').textContent = { today: md(today), cal: '일정', log: '업무일지', card: '법카 기록', site: '현장', set: '설정' }[page];
-  const card = page === 'card'; V.hidden = card; $('card').hidden = !card;
+  for (const b of $('nav').children) b.toggleAttribute('aria-current', b.dataset.p === (page === 'two' ? 'card' : page));
+  $('title').textContent = { today: md(today), cal: '일정', log: '업무일지', card: '법카 기록', two: '법카 기록 확인', site: '현장', set: '설정' }[page];
+  const card = page === 'card'; if (card !== cardIn) { cardIn = card; if (cardOn) try { $('card').contentWindow.ibFlush() } catch (e) { } IB.hold = false; if (await IB.cards()) { cardTo(''); IB.poke() } IB.hold = card; R = await IB.all() } V.hidden = card; $('card').hidden = !card;
   guard();
-  if (card) { act(''); if (stale || !cardOn) { stale = false; cardTo('card/index.html?' + Date.now()) } return }
+  if (card) { act(''); if (stale || !cardOn) { stale = false; cardTo('card/index.html?' + Date.now()) } if (clash().length) toast(`다른 기기와 다르게 고친 기록이 ${clash().length}개 있어요`, '고르기', () => { page = 'two'; draw() }); return }
   if (page !== 'log') act('');
-  V.innerHTML = { today: pToday, cal: pCal, log: pLog, site: pSite, set: pSet }[page]();
+  V.innerHTML = { today: pToday, cal: pCal, log: pLog, two: pTwo, site: pSite, set: pSet }[page]();
   const on = V.querySelector('.days [aria-pressed=true]'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 function jobLine(kind, arg) {                                // 이 부탁이 지금 어떤지
@@ -99,24 +99,44 @@ function nextStep(e) {                                       // 다음 할 일. 
 }
 
 /* ---------- 오늘 ---------- */
+const clock = t => `${+t.slice(0, 2)}시${t.slice(3) === '00' ? '' : ` ${+t.slice(3)}분`}`;
+function due(m) {                                            // 기한 이름표. 모르면 비움 (지어내지 않음)
+  if (!m.due) return m.now ? ['오늘', 1] : null; const d = m.due.slice(0, 10), t = m.due.slice(11).replace('23:59', ''), n = gap(today, d);
+  if (n < 0 || (!n && t && t < hm(Date.now()))) return [`${n ? md(d) : '오늘 ' + clock(t)} 지남`, 2];
+  return [(n === 0 ? '오늘' : n === 1 ? '내일' : md(d)) + (t ? ' ' + clock(t) : '까지'), n ? 0 : 1];
+}
+const mailRow = m => { const d = due(m);
+  return `<button type="button" class="row chk" data-done="${esc(m.k)}" aria-pressed="false"><span class="ck"></span><span><b>${esc(m.subject)}</b><small>${esc(m.sender)} · ${esc(m.day === today ? m.time.slice(-5) : md(m.day) + ' 브리핑')}</small>${d ? `<em class="due${d[1] ? ' hot' : ''}">${d[0]}</em>` : ''}</span></button>` };
+function mails() {
+  const b = get('brief'), all = b ? b.mails : [], left = all.filter(m => m.act && !isOn('done:' + m.k)), hot = m => m.now || (m.due && m.due.slice(0, 10) <= today), by = (x, y) => (x.due || '9') < (y.due || '9') ? -1 : (x.due || '9') > (y.due || '9') ? 1 : 0;
+  return { b, now: left.filter(hot).sort(by), later: left.filter(m => !hot(m)).sort(by), info: all.filter(m => !m.act && m.day === today), done: all.filter(m => m.act && isOn('done:' + m.k)).length };
+}
+function hero(m, come) {                                     // 맨 위 파란 칸: 오늘 답할 메일 → 준비할 일정 (PC 달력에서 고른 것, 없으면 가까운 것 하나)
+  const pins = come.filter(e => e.pin), first = come.find(e => e.steps && nextStep(e)), list = pins.length ? pins.slice(0, 3) : first ? [first] : [], n = m.now.length, d = n && due(m.now[0]);
+  const say = !m.b ? '' : n ? `오늘 답할 메일 ${n}통${m.now[0].due ? `, 가장 급한 것은 ${d[0]}` : ''}` : m.later.length ? `오늘까지 답할 메일은 없어요. 나중에 답할 메일 ${m.later.length}통` : '답할 메일이 없어요';
+  if (!say && !list.length) return '';
+  return `<div class="next">${say ? `<p><small>${m.b.day === today && m.b.got ? '아침 브리핑' : `${md(m.b.day)}에 받은 브리핑`}</small><b>${say}</b></p>` : ''}${list.map(e => { const x = e.steps && nextStep(e);
+    return `<button type="button" class="go" ${e.steps ? `data-ev="${esc(e.key)}"` : 'data-go="cal"'}><span class="dd">${dd(e)}</span><span><b>${esc(e.title)}</b><small>${x ? '다음 할 일: ' + esc(x.name) : esc([allDay(e) ? '' : e.time, e.place].filter(Boolean).join(' · ') || '준비할 것을 다 했어요')}</small></span></button>` }).join('')}</div>`;
+}
 function pToday() {
   let h = localStorage.getItem('ibiseo.inst') ? '' : instBox().replace('</div>', '<button type="button" class="link" id="bInstNo">나중에</button></div>');
-  if (!get('sched')) h += noSched();
+  const m = mails(), s = get('sched'), list = s ? shown() : [], come = list.filter(e => e.end >= today).sort((a, b) => a.start < b.start && a.start < today ? -1 : a.start !== b.start ? (a.start < b.start ? -1 : 1) : byTime(a, b)), { b, info } = m;
+  h += hero(m, come) + '<button type="button" class="btn quick" data-go="card"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18"/></svg>법카 기록하기</button>';
+  if (clash().length) h += `<div class="note"><b>법카 기록 ${clash().length}개를 확인해 주세요</b>다른 기기와 다르게 고쳤어요. 둘 다 남겨 뒀어요.<button type="button" class="btn sub" data-go="two">고르기</button></div>`;
+  const fold = (t, l) => l.length ? `<details><summary class="link">${t} ${l.length}개</summary><div class="box">${l.map(x => x.act ? mailRow(x) : `<div class="row"><span><b>${esc(x.subject)}</b><small>${esc(x.sender)}${x.past ? ' · 지난 교육' : ''}</small></span></div>`).join('')}</div></details>` : '';
+  h += `<h2>오늘 답할 메일 ${m.now.length || ''}<small>${m.done ? `${m.done}개 처리함` : ''}</small></h2>`;
+  if (m.now.length) h += `<div class="box">${m.now.map(mailRow).join('')}</div>`;
+  else h += `<p class="empty">${!b ? '아직 받은 브리핑이 없어요.' : m.later.length ? '오늘까지 답할 메일은 없어요.' : '모두 처리했어요.'}</p>`;
+  h += fold('나중에 답할 메일', m.later) + fold('참고할 메일', info);
+  if (!b || b.day !== today || !b.got) h += ask('briefing', null, '오늘 브리핑 받기 부탁하기');
+  if (!s) h += noSched();
   else {
-    const list = shown(), come = list.filter(e => e.end >= today).sort((a, b) => a.start < b.start && a.start < today ? -1 : a.start !== b.start ? (a.start < b.start ? -1 : 1) : byTime(a, b)), todo = come.find(e => e.steps && nextStep(e));
-    if (todo) h += `<button type="button" class="next go" data-ev="${esc(todo.key)}"><span class="dd">${dd(todo)}</span><span><b>${esc(todo.title)}</b><small>다음 할 일: ${esc(nextStep(todo).name)}</small></span></button>`;
     h += calendar(false, list, pick);
     if (pick) h += dayList(pick, false);
     else { const now = come.filter(e => e.start <= today), top = [...now, ...come.filter(e => e.start > today)].slice(0, Math.max(4, now.length)), rest = mineOnly() ? onDay(picked(), today).filter(e => !e.mine).sort(byTime) : [];
       h += `<div class="lh"><h2>다가오는 일정</h2><button type="button" class="link" data-go="cal">모두 보기</button></div>` + (top.length ? `<div class="box list small">${top.map(e => { const t = dd(e) === '오늘'; return dayRow(t ? e : { ...e, place: [md(e.start) + (allDay(e) ? '' : ' ' + e.time), e.place].filter(Boolean).join(' · '), range: '', end: e.start }, dd(e)) }).join('')}</div>` : '<p class="empty">다가오는 일정이 없어요.</p>');
       if (rest.length) h += `<details><summary class="link">오늘 다른 분 일정 ${rest.length}개</summary><div class="box list">${rest.map(e => dayRow(e, when(e, today))).join('')}</div></details>` }
   }
-  const b = get('brief'), mails = b ? b.mails : [], left = mails.filter(m => m.act && !isOn('done:' + m.k)), info = mails.filter(m => !m.act && m.day === today), done = mails.filter(m => m.act && isOn('done:' + m.k)).length;
-  h += `<h2>답할 메일 ${left.length || ''}<small>${done ? `${done}개 처리함` : ''}</small></h2>`;
-  if (left.length) h += `<div class="box">${left.map(m => `<button type="button" class="row chk" data-done="${esc(m.k)}" aria-pressed="false"><span class="ck"></span><span><b>${esc(m.subject)}</b><small>${esc(m.sender)} · ${esc(m.day === today ? m.time.slice(-5) : md(m.day) + ' 브리핑')}</small></span></button>`).join('')}</div>`;
-  else h += `<p class="empty">${b ? '모두 처리했어요.' : '아직 받은 브리핑이 없어요.'}</p>`;
-  if (info.length) h += `<details><summary class="link">참고할 메일 ${info.length}개</summary><div class="box">${info.map(m => `<div class="row"><span><b>${esc(m.subject)}</b><small>${esc(m.sender)}</small></span></div>`).join('')}</div></details>`;
-  if (!b || b.day !== today || !b.got) h += ask('briefing', null, '오늘 브리핑 받기 부탁하기');
   const logs = Object.values(R).map(r => r.local).filter(x => x && x.id.startsWith('wl:') && !x.gone && !x.copied && !['확정', '등록 완료'].includes(x.status) && x.key < today && x.key >= plus(today, -7)).sort((a, c) => c.key < a.key ? -1 : 1);
   if (logs.length) h += `<h2>아직 안 올린 업무일지</h2><div class="box">${logs.slice(0, 3).map(x => `<button type="button" class="row go" data-log="${x.key}"><span><b>${esc(x.label)}</b><small>${(x.text.match(CHECK) || []).length ? `확인할 곳 ${(x.text.match(CHECK) || []).length}군데` : '복사해서 올리면 끝'}</small></span></button>`).join('')}</div>`;
   return h;
@@ -173,9 +193,24 @@ async function saveEdit() {
 async function copy() {
   const rec = get('wl:' + sel), html = rec.text.replace(/\n$/, '').split('\n').map(l => `<p style="margin:0;font-family:'맑은 고딕';font-size:10pt">${boldLine(l) ? `<b>${esc(l)}</b>` : esc(l) || '&nbsp;'}</p>`).join('');
   try { try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([rec.text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]) } catch (e) { await navigator.clipboard.writeText(rec.text) } }
-  catch (e) { toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요'); return }
+  catch (e) { const t = document.createElement('textarea'); t.value = rec.text; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(t); t.select(); t.setSelectionRange(0, t.value.length); let done = false; try { done = document.execCommand('copy') } catch (x) { } t.remove(); if (!done) { toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요'); return } }
   await IB.edit('wl:' + sel, r => ({ ...r, copied: true })); toast('복사했어요. 그룹웨어에 붙여 넣어 주세요'); draw();
 }
+
+/* ---------- 법카: 겹친 칸 고르기, 지운 기록 되살리기 ---------- */
+const cards = () => Object.values(R).map(r => r.local).filter(x => x && x.id.startsWith('card:')), clash = () => cards().filter(x => !x.del && x.two);
+const gone = () => cards().filter(x => x.del && x.row).sort((a, b) => b.at - a.at).slice(0, 30);
+const FIELD = { amount: '금액', merchant: '가맹점', cat: '용도', event: '일정', persons: '인원', names: '이름', memo: '메모', date: '날짜', time: '시간', item: '품명', region: '권역', internal: '내부직원', pay: '상태' };
+const say = (k, v) => v == null || v === '' || (Array.isArray(v) && !v.length) ? '비어 있음' : k === 'amount' ? Number(v).toLocaleString() + '원' : k === 'persons' ? v + '명' : Array.isArray(v) ? v.join(', ') : v === true ? '예' : v === false ? '아니요' : String(v);
+const cardName = x => [/^\d{4}-\d\d-\d\d$/.test(x.row.date) ? md(x.row.date) : '', x.row.merchant || x.row.cat || '법카 기록', x.row.amount ? say('amount', x.row.amount) : ''].filter(Boolean).join(' · ');
+function pTwo() {
+  const l = clash(), g = gone(), one = (x, k, v, t, sub) => `<button type="button" class="btn${sub ? ' sub' : ''}" data-card="${esc(x.id)}" data-k="${esc(k)}" data-v="${esc(JSON.stringify(v == null ? null : v))}">${esc(t)}</button>`;
+  return (l.length ? `<div class="note">다른 기기와 다르게 고친 기록이에요. 맞는 것을 골라 주세요.</div>` : g.length ? '' : '<p class="empty">고를 것이 없어요.</p>') + (l.length ? '' : '<button type="button" class="btn sub" data-go="card">법카 기록으로 가기</button>') + l.map(x => `<div class="two"><b>${esc(cardName(x))}</b>${[...new Set(x.two.map(a => a.k))].map(k => k === '_del'
+    ? `<p>다른 기기에서 지웠는데, 여기서는 고쳤어요.</p>${one(x, k, false, '남기기')}${one(x, k, true, '지우기', 1)}`
+    : `<p>${esc(FIELD[k] || '다른 내용')}</p>${[x.row[k], ...x.two.filter(a => a.k === k).map(a => a.v)].map(v => one(x, k, v, say(k, v), 1)).join('')}`).join('')}</div>`).join('')
+    + (g.length ? `<h2>지운 기록</h2><div class="box">${g.map(x => `<div class="row"><span><b>${esc(cardName(x))}</b></span><button type="button" class="link" data-undel="${esc(x.id)}">되살리기</button></div>`).join('')}</div>` : '');
+}
+const cardSave = async (id, fn, t) => { try { await IB.edit(id, fn); toast(t) } catch (e) { toast('그 사이 바뀌었어요. 다시 골라 주세요') } await IB.cards(); cardTo('card/index.html?' + Date.now()); await draw() };      // 법카 화면을 뒤에서 열어 엑셀 줄도 다시 만듦
 
 /* ---------- 현장 ---------- */
 function pSite() {
@@ -191,6 +226,7 @@ function pSite() {
   const nOn = s.site.filter(x => isOn(`site:${e.k}:${x.k}`)).length;
   const place = `<h2>현장 확인 <small id="nSite">${nOn}/${s.site.length}</small></h2><div class="box">${s.site.map(x => { const [a, ...r] = x.name.split(' ('); return chk(`site:${e.k}:${x.k}`, a, isOn(`site:${e.k}:${x.k}`), `data-site="${x.k}"`, r.join(' (').replace(/\)$/, '')) }).join('')}</div>`;
   const part = { '준비': `<h2>준비</h2>${stepBox('준비')}`, '당일': place, '마친 뒤': `<h2>마친 뒤</h2>${stepBox('마친 뒤')}` }, order = phase === '당일' ? ['당일', '마친 뒤', '준비'] : phase === '준비' ? ['준비', '당일'] : ['마친 뒤'];
+  const nx = nextStep(e); if (nx && nx.when !== phase && phase === '당일') h += `<h2>다음 할 일</h2><div class="box">${chk(`step:${e.k}:${nx.id}`, nx.name, false, `data-step="${nx.id}"`)}</div>`;      // 첫 화면의 '다음 할 일'을 눌러 왔을 때 바로 보이게
   h += part[order[0]] + order.slice(1).map(k => `<details><summary class="link">${{ '준비': '준비한 것', '당일': '현장 확인', '마친 뒤': '마친 뒤 할 일' }[k]} 보기</summary>${part[k]}</details>`).join('');
   if (!e.prep && phase === '준비') h += ask('prep', { ev: e.key }, '준비 폴더 만들어 달라고 하기');
   return h;
@@ -219,6 +255,7 @@ function pSet() {
 <div class="row"><span><b>버전</b><small>${fresh ? '폰: 새 버전이 있어요. 위의 업데이트를 눌러 주세요' : '폰: 최신 버전이에요'}${pcInfo().newer ? '<br>PC: 새 버전이 있어요. PC 에서 업데이트해 주세요' : ''}</small></span></div></div>
 ${(s.blocked || []).length ? '<div class="note">카드번호나 주민번호처럼 보이는 숫자가 든 기록은 보내지 않고 이 폰에만 뒀어요.</div>' : ''}
 <button type="button" class="btn sub" id="bNow" data-net>지금 맞추기</button>
+${gone().length ? '<button type="button" class="link" data-go="two">지운 법카 기록 보기</button>' : ''}
 <h2>이 폰 연결 끊기</h2><p class="empty">이 폰에 있는 이비서 자료와 법카 기록을 지워요. PC 의 자료는 그대로예요.${wait ? ` 아직 못 보낸 것 ${wait}개도 지워져요.` : ''}</p><button type="button" class="btn sub" id="bLeave" data-net>연결 끊기</button>`;
 }
 
@@ -280,7 +317,9 @@ document.addEventListener('click', async e => {
   else if (d.job) { b.disabled = true; const arg = JSON.parse(d.arg), m = $('memo'); if (d.job === 'worklog' && m && m.value.trim()) arg.memo = m.value.trim(); if (IB.leaks(arg)) { b.disabled = false; toast('카드번호나 주민번호처럼 보이는 숫자가 있어요. 빼 주세요'); return }
     await IB.edit('job:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), () => ({ job: d.job, arg, state: 'wait', msg: '', made: Date.now() })); toast(net() ? 'PC 에 부탁했어요' : '적어 뒀어요. 연결되면 PC 에 부탁할게요'); draw() }
   else if (d.pick != null) { const r = get('wl:' + sel), t = +d.pick ? r.others[+d.pick - 1].text : r.text; try { await IB.edit('wl:' + sel, x => IB.choose(x, t)); toast('이 글로 정했어요') } catch (x) { toast('그 사이 글이 바뀌었어요. 다시 골라 주세요') } draw() }
-  else if (d.back != null) { const t = get('wl:' + sel).old[+d.back]; await IB.edit('wl:' + sel, r => ({ ...r, text: t.text, auto: false, copied: false, old: [...r.old.filter(o => o.text !== t.text), { text: r.text, by: r.by, at: r.at }].slice(-5) })); toast('되돌렸어요'); draw() }
+  else if (d.card) cardSave(d.card, r => IB.chooseRow(r, d.k, JSON.parse(d.v)), '이걸로 정했어요')
+  else if (d.undel) cardSave(d.undel, r => { const { del, ...x } = r; return x }, '되살렸어요')
+  else if (d.back != null) { const t = get('wl:' + sel).old[+d.back]; await IB.edit('wl:' + sel, r => ({ ...r, text: t.text, auto: false, copied: false, old: [...r.old.filter(o => o.text !== t.text), { text: r.text, by: r.by, at: r.at }].slice(-30) })); toast('되돌렸어요'); draw() }
   else if (b.id === 'bEdit' || b.id === 'bWrite') startEdit(); else if (b.id === 'bSave') saveEdit(); else if (b.id === 'bCopy') copy();
   else if (b.id === 'bNo') { const k = editing.key, kept = await IB.kv('draft:' + k); editing = null; await IB.setKv('draft:' + k, null); draw(); if (kept) toast('고치던 것을 버렸어요', '되돌리기', async () => { await IB.setKv('draft:' + k, kept); sel = k; page = 'log'; await draw(); startEdit() }) }
   else if (b.id === 'bNow') { b.disabled = true; b.textContent = '맞추는 중이에요'; await IB.sync(); toast(IB.status.state === 'ok' ? '맞췄어요' : '지금은 맞추지 못했어요. 연결되면 저절로 맞춰요'); draw() }
