@@ -4,6 +4,7 @@
 import hashlib, json, pathlib, re, shutil, sys
 
 base, xlsx, out = map(pathlib.Path, sys.argv[1:4])
+NEXT = '--next' in sys.argv   # 미리보기 주소용: 저장하는 이름을 모두 달리해 쓰던 기록과 섞이지 않게 한다(같은 주소라 저장소가 하나임)
 here = pathlib.Path(__file__).parent
 s = base.read_text(encoding="utf-8")
 
@@ -102,16 +103,26 @@ j = s.index("\n})();\n}\n</script>", i)
 k = s.rindex("(async()=>{", 0, i)
 s = s[:k] + (here / 'ocr_read.js').read_text(encoding="utf-8") + (here / 'ocr.js').read_text(encoding="utf-8") + (here / 'extra.js').read_text(encoding="utf-8") + "}\n</script>" + s[j + len("\n})();\n}\n</script>"):]
 
+if 'let tapped=false' in s:   # 바로 적기 화면으로 열리는 판: '첫 화면인가' 대신 '아직 안 눌렀는가'를 본다
+    rep("!document.body.dataset.mode&&", "!tapped&&")
+    i = s.index("    $('instT').innerHTML="); j = s.index("\n", i)   # 홈 화면 안내는 한 줄로 접어 숫자판을 밀지 않게
+    s = s[:i] + "    $('inst').classList.add('one');$('instX').textContent='×';$('instX').setAttribute('aria-label','안내 닫기');\n    $('instT').innerHTML='<details><summary>'+(ios?'홈 화면에 먼저 추가해 주세요':'홈 화면에 추가하면 편해요')+'<u>방법</u></summary>'+(ios?'Safari 아래 공유 버튼 → 홈 화면에 추가 → 새로 생긴 아이콘으로 열기. 여기서 적은 기록은 아이콘으로 열면 안 보여요.':'브라우저 메뉴(⋮) → 홈 화면에 추가(앱 설치) → 새로 생긴 아이콘으로 열기.')+'</details>'}" + s[j:]
+if NEXT:
+    assert s.count("indexedDB.open('beopka'") == 1
+    s = s.replace("indexedDB.open('beopka'", "indexedDB.open('bknext'").replace("'beopka.", "'bknext.").replace("const LS='beopka.rows'", "const LS='bknext.rows'")
+    rep("'bkocr-1'", "'bknext-ocr'"); rep("new URL('ocr/'+f", "new URL('../beopka/ocr/'+f"); rep("fetch('sched.txt'", "fetch('../beopka/sched.txt'")
+    rep('이비서 · 시험판', '새 버전 미리보기'); s = s.replace('<title>', '<title>[미리보기] ', 1)
+    assert not re.search(r"['\"`]beopka\.", s), '쓰던 저장 이름이 남아 있음'
 assert not re.search(r'https?://(?!www\.w3\.org)', s), '바깥 주소가 남아 있음'
 out.mkdir(parents=True, exist_ok=True)
 (out / 'index.html').write_text(s, encoding="utf-8")
 shutil.copy(xlsx, out / 'xlsx.full.min.js')
 (out / 'manifest.webmanifest').write_text(json.dumps({
-    "name": "법카 기록", "short_name": "법카 기록", "lang": "ko", "id": "./", "start_url": "./", "scope": "./",
+    "name": "법카 미리보기" if NEXT else "법카 기록", "short_name": "법카 미리보기" if NEXT else "법카 기록", "lang": "ko", "id": "./", "start_url": "./", "scope": "./",
     "display": "standalone", "background_color": "#F2F5FA", "theme_color": "#1E4E97",
     "icons": [{"src": f"icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any"} for n in (192, 512)]
              + [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
 }, ensure_ascii=False, indent=1), encoding="utf-8")
 ver = hashlib.sha256(s.encode() + (here / 'sw.js').read_bytes()).hexdigest()[:10]
-(out / 'sw.js').write_text((here / 'sw.js').read_text(encoding="utf-8").replace('__VER__', ver), encoding="utf-8")
+(out / 'sw.js').write_text((here / 'sw.js').read_text(encoding="utf-8").replace('__VER__', ver).replace("beopka-", "bknext-" if NEXT else "beopka-"), encoding="utf-8")
 print('판', ver, len(s))
